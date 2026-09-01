@@ -7,9 +7,9 @@ Codex, and other software reviewers cannot satisfy HG-03.
 
 - Inventory: `content/clinical-content-inventory.json`
 - Inventory SHA-256:
-  `74b1bd594fb5162a7e0a36ef9b04dd63e19ec3838d3b53baa98da527568329f4`
+  `127dbc768f03f60f5b067a1c822749fff56f599765e56b1d7afa2ceb08e44217`
 - Recommendation-algorithm item SHA-256:
-  `bd496a9e79ee170bcec9a1ce8ff4b02a4eb1b955f246a2360d5e7084c1ca232e`
+  `e31ccbf600f49378a4833a832304145af455900b149396499b31e6ffff43d4e1`
 - Item count: 281
 - Source branch: `codex/tighten-posture-ai`
 

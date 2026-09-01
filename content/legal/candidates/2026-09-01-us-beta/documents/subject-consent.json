@@ -1,0 +1,89 @@
+{
+  "id": "subject-consent-us-beta-candidate-20260901",
+  "kind": "subject_consent",
+  "version": "candidate-2026-09-01.1",
+  "status": "draft",
+  "title": "Consent to Posture Screening",
+  "context": {
+    "jurisdiction": "US",
+    "locale": "en-US",
+    "productScope": "us_fitness_wellness_assessment_beta_v1",
+    "audience": "subject"
+  },
+  "effectiveAt": null,
+  "sections": [
+    {
+      "id": "who-is-asking",
+      "heading": "Who is asking for consent",
+      "paragraphs": [
+        "Practitioner or practice: {{PRACTITIONER_OR_PRACTICE_NAME}}. Software operator: {{LEGAL_OPERATOR_NAME}}. Privacy contact: {{PRIVACY_CONTACT}}. Ask the practitioner any questions before signing."
+      ]
+    },
+    {
+      "id": "purpose",
+      "heading": "Purpose and what will happen",
+      "paragraphs": [
+        "I authorize the practitioner to use Posture AI to perform a posture screening for fitness and wellness support. The workflow captures front, left-profile, right-profile, and back posture views using a camera or selected image. The browser derives body-position landmarks and the service calculates posture measurements, quality indicators, scores, and findings for practitioner review.",
+        "In the governed capture path, the assessment request sends derived landmark coordinates and capture metadata, not the source photo or video. The service stores client profile, consent, derived screening records, and generated reports as described in the Privacy Policy."
+      ]
+    },
+    {
+      "id": "limitations",
+      "heading": "What this screening is and is not",
+      "paragraphs": [
+        "Posture AI is a two-dimensional posture-screening support tool. It is not a medical diagnosis, medical advice, emergency service, or substitute for an examination by a qualified health professional.",
+        "Results may be affected by pose, clothing, camera position, lighting, visibility, image quality, monocular perspective, and model or measurement limitations. A stability or uncertainty indicator does not guarantee clinical accuracy."
+      ]
+    },
+    {
+      "id": "risks",
+      "heading": "Possible risks and discomforts",
+      "paragraphs": [
+        "Possible risks include privacy or confidentiality loss, incorrect or incomplete measurements, misunderstanding of screening results, unnecessary concern or reassurance, and physical discomfort from standing, positioning, or following movement suggestions.",
+        "I may stop the screening at any time. I should seek appropriate professional or emergency care for symptoms or concerns; Posture AI does not monitor emergencies."
+      ]
+    },
+    {
+      "id": "benefits-alternatives",
+      "heading": "Possible benefits and alternatives",
+      "paragraphs": [
+        "The screening may help the practitioner organize observations and discuss movement or posture, but no health, diagnostic, treatment, prevention, improvement, or performance benefit is guaranteed. Alternatives include declining, postponing, or receiving an evaluation that does not use Posture AI."
+      ]
+    },
+    {
+      "id": "sharing-providers",
+      "heading": "Use, sharing, and service providers",
+      "paragraphs": [
+        "The practitioner and authorized practice personnel may use the screening information to provide the agreed service. Posture AI uses the service providers listed in {{PROVIDER_AND_SUBPROCESSOR_SCHEDULE}}. An approved report or controlled link may be shared only as authorized.",
+        "Company does not authorize sale of client screening information or use for cross-context behavioral advertising."
+      ]
+    },
+    {
+      "id": "choice-withdrawal",
+      "heading": "Voluntary choice, withdrawal, and deletion",
+      "paragraphs": [
+        "My choice is voluntary. Refusing or stopping this Posture AI screening will not by itself affect my right to ask the practitioner about other available services, although the practitioner may be unable to provide this particular screening without consent.",
+        "I may withdraw consent and request deletion by contacting the practitioner or {{PRIVACY_CONTACT}}. Withdrawal blocks future governed capture after it is recorded. It may not undo processing already lawfully completed, and legal records, provider backups, or deletion receipts may remain according to {{APPROVED_RETENTION_SCHEDULE}}."
+      ]
+    },
+    {
+      "id": "minors",
+      "heading": "Minors and authorized representatives",
+      "paragraphs": [
+        "The production policy for minors and signer authority is {{MINOR_POLICY}}. The application does not permit screening anyone under 13."
+      ]
+    },
+    {
+      "id": "confirmation",
+      "heading": "Confirmation",
+      "paragraphs": [
+        "By signing the final approved version, I confirm that I had the opportunity to read it, ask questions, receive answers I consider satisfactory, and voluntarily authorize the described posture screening."
+      ]
+    }
+  ],
+  "bodySha256": "",
+  "supersedesId": null,
+  "changeFromPrior": "initial",
+  "acceptanceRequired": true,
+  "counselApprovalRef": null
+}

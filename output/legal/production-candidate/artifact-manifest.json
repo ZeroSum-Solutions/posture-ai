@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "2026-09-01-us-beta",
+  "factsSha256": "a2f81e68bdb4bd94d126547daf7cc78c51b3e2f19c1e6fca8a0d03cebeb4fdc9",
+  "documentsJsonSha256": "654d352686d31bd5bec6ca65b0783883300b85aaa881f8b54f220ab6fed2c5b7",
+  "files": [
+    {
+      "name": "business-and-legal-facts-schedule.docx",
+      "sha256": "2a5c580966e8986e8c165806dbb8a87072056cda0f568771eb38d248ae9f79c7"
+    },
+    {
+      "name": "business-and-legal-facts-schedule.pdf",
+      "sha256": "22fc0f36203a4f72027177c4ee9f5e80feccf822bd0aa18b77d982fd4ae56546"
+    },
+    {
+      "name": "documents.json",
+      "sha256": "654d352686d31bd5bec6ca65b0783883300b85aaa881f8b54f220ab6fed2c5b7"
+    },
+    {
+      "name": "facts.json",
+      "sha256": "f10448cbb04251aa9a00bc47ea97169bdb3761b139b9dbd6ba7494832420f13a"
+    },
+    {
+      "name": "privacy.docx",
+      "sha256": "58be256c2e956c8935d855a2fac211719c3ff340fb1006ef0bcf36e911c02ba0"
+    },
+    {
+      "name": "privacy.pdf",
+      "sha256": "0d698e7addd9f332ec23cfc032de0d85b9babc8f7e818dc52a57b44894bdc244"
+    },
+    {
+      "name": "screening_notice.docx",
+      "sha256": "d18434ad32bcf2eafa84836b265f079e2b9279f7eff0a19dcfa4a372a6a53427"
+    },
+    {
+      "name": "screening_notice.pdf",
+      "sha256": "65c7d6dbdd67e05ce44419c063300b70198e8780f4acf4fcb71ea9d4caf1a8ff"
+    },
+    {
+      "name": "subject_consent.docx",
+      "sha256": "fd4585dbe3d189eef7029ebfa013a2b134436953926efb4913cdc0db96e51dc2"
+    },
+    {
+      "name": "subject_consent.pdf",
+      "sha256": "78d656299690b398d7ec4ea452897c5a0fa9549766bcc9eac8201f93cce14653"
+    },
+    {
+      "name": "terms.docx",
+      "sha256": "056420559c802fd30ef96c027ae79d7669a475c0a3d4c4ea6b3b0f65cdcbb1e7"
+    },
+    {
+      "name": "terms.pdf",
+      "sha256": "3b6854eded31c52c08d61eb183d62712da0fee0e492fbfe24b38290d11e7087b"
+    }
+  ]
+}

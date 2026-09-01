@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "2026-09-01-us-beta",
+  "status": "candidate",
+  "generatedAt": "2026-09-01T18:00:00Z",
+  "sourceCommit": "81f3e15f92ce7dcf28a3908dc7be4014462f5eb9",
+  "launchBoundary": "Invitation-only United States fitness and wellness assessment beta using synthetic data until production approval",
+  "facts": {
+    "schemaVersion": 1,
+    "releaseId": "2026-09-01-us-beta",
+    "status": "owner_completion_required",
+    "launchBoundary": "Invitation-only United States fitness and wellness assessment beta using synthetic data until production approval",
+    "facts": {
+      "legal_effective_at": null,
+      "legal_operator_name": null,
+      "legal_operator_entity_type": null,
+      "legal_operator_registration_state": null,
+      "legal_operator_address": null,
+      "privacy_contact": null,
+      "legal_notice_contact": null,
+      "support_contact": null,
+      "states_served": null,
+      "eligible_practitioner_scope": null,
+      "minor_policy": null,
+      "hipaa_covered_entity_policy": null,
+      "retention_schedule": null,
+      "risk_allocation_terms": null,
+      "governing_law_and_disputes": null,
+      "provider_and_subprocessor_schedule": null,
+      "incident_response_commitments": null
+    },
+    "attestation": {
+      "productOwnerName": null,
+      "productOwnerSignature": null,
+      "signedAt": null
+    }
+  },
+  "factsSha256": "a2f81e68bdb4bd94d126547daf7cc78c51b3e2f19c1e6fca8a0d03cebeb4fdc9",
+  "unresolvedFactKeys": [
+    "approved_retention_schedule",
+    "attestation.productOwnerName",
+    "attestation.productOwnerSignature",
+    "attestation.signedAt",
+    "counsel_approved_risk_terms",
+    "eligible_practitioner_scope",
+    "governing_law_and_disputes",
+    "hipaa_covered_entity_policy",
+    "incident_response_commitments",
+    "legal_effective_at",
+    "legal_notice_contact",
+    "legal_operator_address",
+    "legal_operator_entity_type",
+    "legal_operator_name",
+    "legal_operator_registration_state",
+    "minor_policy",
+    "practitioner_or_practice_name",
+    "privacy_contact",
+    "product_content_and_feedback_terms",
+    "provider_and_subprocessor_schedule",
+    "retention_schedule",
+    "risk_allocation_terms",
+    "states_served",
+    "support_contact"
+  ],
+  "documents": [
+    {
+      "id": "privacy-us-beta-candidate-20260901",
+      "kind": "privacy",
+      "version": "candidate-2026-09-01.1",
+      "status": "draft",
+      "title": "Privacy Policy",
+      "context": {
+        "jurisdiction": "US",
+        "locale": "en-US",
+        "productScope": "us_fitness_wellness_assessment_beta_v1",
+        "audience": "public"
+      },
+      "effectiveAt": null,
+      "sections": [
+        {
+          "id": "scope-and-roles",
+          "heading": "1. Scope and roles",
+          "paragraphs": [
+            "This Privacy Policy describes Posture AI, an invitation-only United States fitness and wellness posture-screening service used by movement professionals. The legal operator is {{LEGAL_OPERATOR_NAME}}, referred to as Company. A participating practitioner or practice generally decides why a client's screening information is collected and used; Company operates the software and supporting services.",
+            "This Policy is not a HIPAA compliance statement. The production beta is not authorized for covered-entity use or protected health information unless all required business associate agreements, provider approvals, product configuration, and operating controls are separately completed."
+          ]
+        },
+        {
+          "id": "information-collected",
+          "heading": "2. Information collected",
+          "paragraphs": [
+            "Practitioner and organization information may include account identity, email, display name, practice name, role, organization affiliation, multi-factor authentication status, access status, and security or recovery events.",
+            "Client profile information may include name, date of birth, sex at birth, height, weight, practitioner notes, consent status, and creation or update timestamps.",
+            "Screening information may include derived pose-landmark coordinates, capture view and quality metadata, measurements, scores, findings, uncertainty or stability indicators, practitioner approvals, recommendations when enabled, and assessment history.",
+            "Consent and legal records may include signer name, relationship to the client, grant or withdrawal time, document identifier, version, content hash, effective date, jurisdiction, product scope, and an integrity hash of the consent event.",
+            "Report, workout, and sharing records may include generated PDF reports, private storage paths, exercise or workout content, progress, ratings, hashed access credentials, expiration and revocation status, and minimized access events.",
+            "Operational records may include pseudonymous or hashed identifiers, rate-limit counters, request outcome codes, security events, and provider-generated service logs."
+          ]
+        },
+        {
+          "id": "camera-and-image-handling",
+          "heading": "3. Camera and image handling",
+          "paragraphs": [
+            "In the current governed capture path, the browser processes camera frames or a selected image to derive body-position landmarks. The assessment API accepts derived landmark coordinates and bounded capture metadata and rejects unexpected image, data-URL, base64, blob, or byte fields. New assessment records are designed not to persist source photo or video bytes.",
+            "Historical storage objects, provider backups, and provider logs may follow separate deletion and expiration schedules described below."
+          ]
+        },
+        {
+          "id": "uses",
+          "heading": "4. How information is used",
+          "paragraphs": [
+            "Information is used to authenticate practitioners, manage client records and consent, derive posture-screening measurements, present practitioner-reviewed summaries, generate reports, provide optional reviewed movement content, maintain security and availability, respond to privacy requests, and document legal acceptance and data lifecycle events.",
+            "Posture AI is a screening support tool. Information and outputs are not represented as a medical diagnosis, medical advice, emergency service, or substitute for an examination by a qualified health professional."
+          ]
+        },
+        {
+          "id": "disclosures",
+          "heading": "5. Disclosures and service providers",
+          "paragraphs": [
+            "Client information is available to the practitioner or practice responsible for the client, subject to account, tenant, and access controls. A subject may receive an approved report or use a controlled consent or workout link.",
+            "Company uses the service providers listed in {{PROVIDER_AND_SUBPROCESSOR_SCHEDULE}}. Company may disclose information when required by law, to protect safety or rights, or in a reviewed business transaction, subject to applicable notice and contractual requirements.",
+            "Company does not authorize sale of client screening information or disclosure for cross-context behavioral advertising."
+          ]
+        },
+        {
+          "id": "retention-deletion",
+          "heading": "6. Retention, withdrawal, and deletion",
+          "paragraphs": [
+            "Company retains information according to {{APPROVED_RETENTION_SCHEDULE}}, subject to legal holds, security needs, and the provider limitations described in this Policy.",
+            "The application supports consent withdrawal and client erasure. Database erasure is designed to delete relational screening records, redact specified identity fields, create a minimized receipt, and queue known private report objects for retryable deletion. A deletion response may show that provider cleanup remains pending.",
+            "Backups, provider logs, legal records that must be retained, and deletion receipts may not disappear at the same moment as an application deletion."
+          ]
+        },
+        {
+          "id": "rights",
+          "heading": "7. Choices and rights",
+          "paragraphs": [
+            "A client or authorized representative may ask the responsible practitioner to access, correct, withdraw consent for, or delete client information. Company contact method: {{PRIVACY_CONTACT}}. Company will authenticate requests and provide additional rights required by applicable law, including appeal or authorized-agent procedures where applicable."
+          ]
+        },
+        {
+          "id": "minors",
+          "heading": "8. Children and minors",
+          "paragraphs": [
+            "The production policy for minors is {{MINOR_POLICY}}. The application blocks screening for anyone under 13 and, if ages 13 through 17 are permitted, requires consent recorded from a parent or legal guardian before capture."
+          ]
+        },
+        {
+          "id": "security",
+          "heading": "9. Security and incidents",
+          "paragraphs": [
+            "Company uses access controls, multi-factor authentication gates, row-level authorization, private storage, bounded input validation, and pseudonymous operational logging as application safeguards. No system is perfectly secure.",
+            "Company's approved incident response and notice commitments are {{INCIDENT_RESPONSE_COMMITMENTS}}."
+          ]
+        },
+        {
+          "id": "changes-contact",
+          "heading": "10. Changes and contact",
+          "paragraphs": [
+            "Material changes to this Policy or the legal context require a new version and may require renewed consent or practitioner acceptance. Non-material changes must be linked through an approved version history.",
+            "Contact: {{LEGAL_OPERATOR_NAME}}, {{LEGAL_OPERATOR_ADDRESS}}; privacy: {{PRIVACY_CONTACT}}; support: {{SUPPORT_CONTACT}}."
+          ]
+        }
+      ],
+      "bodySha256": "874c24c6839996629e98e736e8db37a0ebeed4d998c3deaa550d0b5d6be7183c",
+      "supersedesId": null,
+      "changeFromPrior": "initial",
+      "acceptanceRequired": true,
+      "counselApprovalRef": null
+    },
+    {
+      "id": "terms-us-beta-candidate-20260901",
+      "kind": "terms",
+      "version": "candidate-2026-09-01.1",
+      "status": "draft",
+      "title": "Terms of Use",
+      "context": {
+        "jurisdiction": "US",
+        "locale": "en-US",
+        "productScope": "us_fitness_wellness_assessment_beta_v1",
+        "audience": "practitioner"
+      },
+      "effectiveAt": null,
+      "sections": [
+        {
+          "id": "agreement-operator",
+          "heading": "1. Agreement and operator",
+          "paragraphs": [
+            "These Terms govern access to Posture AI by invited practitioners and authorized organization users in the United States fitness and wellness beta. The contracting operator is {{LEGAL_OPERATOR_NAME}}, {{LEGAL_OPERATOR_ENTITY_TYPE}}, with an address at {{LEGAL_OPERATOR_ADDRESS}}.",
+            "By accepting the final effective version in the application, the user agrees to these Terms and the incorporated Privacy Policy and Screening Notice."
+          ]
+        },
+        {
+          "id": "eligibility-accounts",
+          "heading": "2. Eligibility and accounts",
+          "paragraphs": [
+            "Practitioner accounts are limited to {{ELIGIBLE_PRACTITIONER_SCOPE}} acting within their training, credentials, licensure, scope of practice, and applicable law.",
+            "Account holders must provide accurate information, keep credentials and multi-factor authentication secure, use only authorized accounts, promptly report suspected compromise, and remain responsible for actions taken through their account except where prohibited by law."
+          ]
+        },
+        {
+          "id": "professional-responsibility",
+          "heading": "3. Professional responsibility and subject consent",
+          "paragraphs": [
+            "The practitioner, not Posture AI, is responsible for the professional relationship with the client; deciding whether a screening is appropriate; obtaining valid subject or guardian consent; reviewing inputs, quality warnings, results, and reports; and making independent professional judgments.",
+            "The practitioner must not capture a subject until the current consent document has been presented and validly signed.",
+            "The practitioner must comply with professional, licensing, consumer-protection, privacy, records, accessibility, and minor-consent laws applicable to the practitioner's location, profession, and clients."
+          ]
+        },
+        {
+          "id": "screening-limitations",
+          "heading": "4. Screening limitations",
+          "paragraphs": [
+            "Posture AI provides two-dimensional camera-based posture-screening support. It does not provide a medical diagnosis, treatment plan, medical order, emergency service, or substitute for a qualified professional examination.",
+            "Results can be affected by pose, clothing, camera position, lighting, visibility, image quality, monocular perspective, model behavior, and measurement assumptions. Stability or uncertainty displays describe capture consistency and are not a guarantee of clinical accuracy or health outcome.",
+            "Recommendations or exercise content, if enabled, require practitioner review and must not be presented as treatment, a cure, injury prevention, or a guaranteed result."
+          ]
+        },
+        {
+          "id": "permitted-use",
+          "heading": "5. Permitted use and restrictions",
+          "paragraphs": [
+            "Users may use the service only for the approved beta scope, for clients they are authorized to serve, and in compliance with the final documents and product instructions."
+          ],
+          "bullets": [
+            "Do not use Posture AI for emergency, diagnostic, autonomous treatment, or direct-to-consumer self-assessment purposes.",
+            "Do not screen a person without valid consent or submit information the user is not authorized to process.",
+            "Do not share accounts, bypass access controls, probe other tenants, introduce malware, scrape the service, or overload it.",
+            "Do not make unsupported clinical, diagnostic, comparative, outcome, or regulatory claims about Posture AI.",
+            "Do not use beta outputs as the sole basis for a clinical, employment, insurance, legal, or safety-critical decision."
+          ]
+        },
+        {
+          "id": "privacy-confidentiality",
+          "heading": "6. Client data, privacy, and confidentiality",
+          "paragraphs": [
+            "Users must follow the Privacy Policy, safeguard client information, limit access to authorized personnel, honor withdrawal and deletion requests, and use controlled sharing features rather than copying protected links or reports to unintended recipients.",
+            "A covered entity may not use the service with protected health information unless all required business associate agreements, provider approvals, product configuration, and operating controls are verified."
+          ]
+        },
+        {
+          "id": "intellectual-property-feedback",
+          "heading": "7. Intellectual property and feedback",
+          "paragraphs": [
+            "Company and its licensors retain rights in the service, software, design, documentation, and content. Subject to these Terms, Company grants the user a limited, revocable, non-exclusive, non-transferable right to use the service during the beta.",
+            "Users retain rights in information they lawfully submit and grant Company the rights necessary to process it to provide, secure, and support the service. The approved treatment of product feedback, generated reports, and third-party content is {{PRODUCT_CONTENT_AND_FEEDBACK_TERMS}}."
+          ]
+        },
+        {
+          "id": "beta-availability",
+          "heading": "8. Beta service, changes, and availability",
+          "paragraphs": [
+            "The beta may change, contain errors, be unavailable, or be discontinued. Company may suspend access to protect clients, security, legal compliance, or service integrity. Material legal changes require a new governed version and, where required, renewed acceptance."
+          ]
+        },
+        {
+          "id": "risk-allocation",
+          "heading": "9. Disclaimers and allocation of risk",
+          "paragraphs": [
+            "The warranty, liability, indemnity, insurance, claim-period, and mandatory carve-out terms approved for this beta are {{COUNSEL_APPROVED_RISK_TERMS}}."
+          ]
+        },
+        {
+          "id": "termination-disputes",
+          "heading": "10. Termination, law, disputes, and notices",
+          "paragraphs": [
+            "Account termination effects, data export or deletion timing, survival provisions, governing law, venue, dispute process, class-action or arbitration terms if any, and notices are {{GOVERNING_LAW_AND_DISPUTES}}.",
+            "Legal notices must be sent to {{LEGAL_NOTICE_CONTACT}}. Support requests may be sent to {{SUPPORT_CONTACT}}."
+          ]
+        }
+      ],
+      "bodySha256": "6a0ebc2e69a819f3183292dd03e9159d2057be49bccff466f342dcd282f6127f",
+      "supersedesId": null,
+      "changeFromPrior": "initial",
+      "acceptanceRequired": true,
+      "counselApprovalRef": null
+    },
+    {
+      "id": "subject-consent-us-beta-candidate-20260901",
+      "kind": "subject_consent",
+      "version": "candidate-2026-09-01.1",
+      "status": "draft",
+      "title": "Consent to Posture Screening",
+      "context": {
+        "jurisdiction": "US",
+        "locale": "en-US",
+        "productScope": "us_fitness_wellness_assessment_beta_v1",
+        "audience": "subject"
+      },
+      "effectiveAt": null,
+      "sections": [
+        {
+          "id": "who-is-asking",
+          "heading": "Who is asking for consent",
+          "paragraphs": [
+            "Practitioner or practice: {{PRACTITIONER_OR_PRACTICE_NAME}}. Software operator: {{LEGAL_OPERATOR_NAME}}. Privacy contact: {{PRIVACY_CONTACT}}. Ask the practitioner any questions before signing."
+          ]
+        },
+        {
+          "id": "purpose",
+          "heading": "Purpose and what will happen",
+          "paragraphs": [
+            "I authorize the practitioner to use Posture AI to perform a posture screening for fitness and wellness support. The workflow captures front, left-profile, right-profile, and back posture views using a camera or selected image. The browser derives body-position landmarks and the service calculates posture measurements, quality indicators, scores, and findings for practitioner review.",
+            "In the governed capture path, the assessment request sends derived landmark coordinates and capture metadata, not the source photo or video. The service stores client profile, consent, derived screening records, and generated reports as described in the Privacy Policy."
+          ]
+        },
+        {
+          "id": "limitations",
+          "heading": "What this screening is and is not",
+          "paragraphs": [
+            "Posture AI is a two-dimensional posture-screening support tool. It is not a medical diagnosis, medical advice, emergency service, or substitute for an examination by a qualified health professional.",
+            "Results may be affected by pose, clothing, camera position, lighting, visibility, image quality, monocular perspective, and model or measurement limitations. A stability or uncertainty indicator does not guarantee clinical accuracy."
+          ]
+        },
+        {
+          "id": "risks",
+          "heading": "Possible risks and discomforts",
+          "paragraphs": [
+            "Possible risks include privacy or confidentiality loss, incorrect or incomplete measurements, misunderstanding of screening results, unnecessary concern or reassurance, and physical discomfort from standing, positioning, or following movement suggestions.",
+            "I may stop the screening at any time. I should seek appropriate professional or emergency care for symptoms or concerns; Posture AI does not monitor emergencies."
+          ]
+        },
+        {
+          "id": "benefits-alternatives",
+          "heading": "Possible benefits and alternatives",
+          "paragraphs": [
+            "The screening may help the practitioner organize observations and discuss movement or posture, but no health, diagnostic, treatment, prevention, improvement, or performance benefit is guaranteed. Alternatives include declining, postponing, or receiving an evaluation that does not use Posture AI."
+          ]
+        },
+        {
+          "id": "sharing-providers",
+          "heading": "Use, sharing, and service providers",
+          "paragraphs": [
+            "The practitioner and authorized practice personnel may use the screening information to provide the agreed service. Posture AI uses the service providers listed in {{PROVIDER_AND_SUBPROCESSOR_SCHEDULE}}. An approved report or controlled link may be shared only as authorized.",
+            "Company does not authorize sale of client screening information or use for cross-context behavioral advertising."
+          ]
+        },
+        {
+          "id": "choice-withdrawal",
+          "heading": "Voluntary choice, withdrawal, and deletion",
+          "paragraphs": [
+            "My choice is voluntary. Refusing or stopping this Posture AI screening will not by itself affect my right to ask the practitioner about other available services, although the practitioner may be unable to provide this particular screening without consent.",
+            "I may withdraw consent and request deletion by contacting the practitioner or {{PRIVACY_CONTACT}}. Withdrawal blocks future governed capture after it is recorded. It may not undo processing already lawfully completed, and legal records, provider backups, or deletion receipts may remain according to {{APPROVED_RETENTION_SCHEDULE}}."
+          ]
+        },
+        {
+          "id": "minors",
+          "heading": "Minors and authorized representatives",
+          "paragraphs": [
+            "The production policy for minors and signer authority is {{MINOR_POLICY}}. The application does not permit screening anyone under 13."
+          ]
+        },
+        {
+          "id": "confirmation",
+          "heading": "Confirmation",
+          "paragraphs": [
+            "By signing the final approved version, I confirm that I had the opportunity to read it, ask questions, receive answers I consider satisfactory, and voluntarily authorize the described posture screening."
+          ]
+        }
+      ],
+      "bodySha256": "20e954cde5acbd3ff94c2ace1701cfd62c9f26a5e29a355f2632516a61f5e687",
+      "supersedesId": null,
+      "changeFromPrior": "initial",
+      "acceptanceRequired": true,
+      "counselApprovalRef": null
+    },
+    {
+      "id": "screening-notice-us-beta-candidate-20260901",
+      "kind": "screening_notice",
+      "version": "candidate-2026-09-01.1",
+      "status": "draft",
+      "title": "Screening Notice",
+      "context": {
+        "jurisdiction": "US",
+        "locale": "en-US",
+        "productScope": "us_fitness_wellness_assessment_beta_v1",
+        "audience": "public"
+      },
+      "effectiveAt": null,
+      "sections": [
+        {
+          "id": "notice",
+          "heading": null,
+          "paragraphs": [
+            "SCREENING SUPPORT ONLY. Posture AI provides two-dimensional posture-screening information for review by a qualified professional. It is not a medical diagnosis, medical advice, treatment, emergency service, or substitute for a qualified professional examination.",
+            "Results can be affected by pose, clothing, camera position, lighting, visibility, image quality, monocular perspective, model behavior, and measurement assumptions. Scores, grades, zones, stability, and uncertainty indicators do not guarantee clinical accuracy, health status, injury risk, or future outcome.",
+            "A practitioner must review the complete capture and results before sharing or acting on them. Exercise or movement suggestions, if enabled, are informational and are not medical orders. Stop if pain, dizziness, balance difficulty, neurological symptoms, acute injury, or other concerning symptoms occur and seek appropriate professional or emergency care.",
+            "Do not use Posture AI as the sole basis for diagnosis, treatment, return-to-activity, employment, insurance, disability, legal, or other safety-critical decisions.",
+            "Regulatory counsel must approve the final intended-use wording. Calling a product screening-only does not itself determine whether federal or state device, professional-practice, or consumer-protection rules apply."
+          ]
+        }
+      ],
+      "bodySha256": "65e798cc59fbb87c3c1c658a21908d3b3dab3b015fe5f28dead30e1848d8cfa2",
+      "supersedesId": null,
+      "changeFromPrior": "initial",
+      "acceptanceRequired": false,
+      "counselApprovalRef": null
+    }
+  ]
+}

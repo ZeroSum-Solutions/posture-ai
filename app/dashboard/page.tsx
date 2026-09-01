@@ -11,6 +11,11 @@ function firstRelation<T>(relation: T | T[] | null): T | null {
   return relation
 }
 
+function displayNameInitials(displayName: string | null | undefined): string {
+  const parts = displayName?.trim().split(/\s+/).filter(Boolean) ?? []
+  return initialsOf(parts[0] ?? '', parts.length > 1 ? parts.at(-1) ?? '' : '')
+}
+
 export default async function DashboardPage() {
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -162,7 +167,7 @@ export default async function DashboardPage() {
 
   const { data: practitioner, error: practitionerErr } = await supabase
     .from('practitioners')
-    .select('first_name, last_name')
+    .select('display_name')
     .eq('id', user.id)
     .maybeSingle()
   // Deliberately outside the `failed`/loadError gate above: the only visible
@@ -190,7 +195,7 @@ export default async function DashboardPage() {
   return (
     <DashboardExperience
       model={model}
-      practitionerInitials={initialsOf(practitioner?.first_name ?? '', practitioner?.last_name ?? '')}
+      practitionerInitials={displayNameInitials(practitioner?.display_name)}
       todayLabel={new Date(now).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
       loadError={loadError}
     />

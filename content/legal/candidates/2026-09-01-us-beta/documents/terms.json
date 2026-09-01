@@ -1,0 +1,107 @@
+{
+  "id": "terms-us-beta-candidate-20260901",
+  "kind": "terms",
+  "version": "candidate-2026-09-01.1",
+  "status": "draft",
+  "title": "Terms of Use",
+  "context": {
+    "jurisdiction": "US",
+    "locale": "en-US",
+    "productScope": "us_fitness_wellness_assessment_beta_v1",
+    "audience": "practitioner"
+  },
+  "effectiveAt": null,
+  "sections": [
+    {
+      "id": "agreement-operator",
+      "heading": "1. Agreement and operator",
+      "paragraphs": [
+        "These Terms govern access to Posture AI by invited practitioners and authorized organization users in the United States fitness and wellness beta. The contracting operator is {{LEGAL_OPERATOR_NAME}}, {{LEGAL_OPERATOR_ENTITY_TYPE}}, with an address at {{LEGAL_OPERATOR_ADDRESS}}.",
+        "By accepting the final effective version in the application, the user agrees to these Terms and the incorporated Privacy Policy and Screening Notice."
+      ]
+    },
+    {
+      "id": "eligibility-accounts",
+      "heading": "2. Eligibility and accounts",
+      "paragraphs": [
+        "Practitioner accounts are limited to {{ELIGIBLE_PRACTITIONER_SCOPE}} acting within their training, credentials, licensure, scope of practice, and applicable law.",
+        "Account holders must provide accurate information, keep credentials and multi-factor authentication secure, use only authorized accounts, promptly report suspected compromise, and remain responsible for actions taken through their account except where prohibited by law."
+      ]
+    },
+    {
+      "id": "professional-responsibility",
+      "heading": "3. Professional responsibility and subject consent",
+      "paragraphs": [
+        "The practitioner, not Posture AI, is responsible for the professional relationship with the client; deciding whether a screening is appropriate; obtaining valid subject or guardian consent; reviewing inputs, quality warnings, results, and reports; and making independent professional judgments.",
+        "The practitioner must not capture a subject until the current consent document has been presented and validly signed.",
+        "The practitioner must comply with professional, licensing, consumer-protection, privacy, records, accessibility, and minor-consent laws applicable to the practitioner's location, profession, and clients."
+      ]
+    },
+    {
+      "id": "screening-limitations",
+      "heading": "4. Screening limitations",
+      "paragraphs": [
+        "Posture AI provides two-dimensional camera-based posture-screening support. It does not provide a medical diagnosis, treatment plan, medical order, emergency service, or substitute for a qualified professional examination.",
+        "Results can be affected by pose, clothing, camera position, lighting, visibility, image quality, monocular perspective, model behavior, and measurement assumptions. Stability or uncertainty displays describe capture consistency and are not a guarantee of clinical accuracy or health outcome.",
+        "Recommendations or exercise content, if enabled, require practitioner review and must not be presented as treatment, a cure, injury prevention, or a guaranteed result."
+      ]
+    },
+    {
+      "id": "permitted-use",
+      "heading": "5. Permitted use and restrictions",
+      "paragraphs": [
+        "Users may use the service only for the approved beta scope, for clients they are authorized to serve, and in compliance with the final documents and product instructions."
+      ],
+      "bullets": [
+        "Do not use Posture AI for emergency, diagnostic, autonomous treatment, or direct-to-consumer self-assessment purposes.",
+        "Do not screen a person without valid consent or submit information the user is not authorized to process.",
+        "Do not share accounts, bypass access controls, probe other tenants, introduce malware, scrape the service, or overload it.",
+        "Do not make unsupported clinical, diagnostic, comparative, outcome, or regulatory claims about Posture AI.",
+        "Do not use beta outputs as the sole basis for a clinical, employment, insurance, legal, or safety-critical decision."
+      ]
+    },
+    {
+      "id": "privacy-confidentiality",
+      "heading": "6. Client data, privacy, and confidentiality",
+      "paragraphs": [
+        "Users must follow the Privacy Policy, safeguard client information, limit access to authorized personnel, honor withdrawal and deletion requests, and use controlled sharing features rather than copying protected links or reports to unintended recipients.",
+        "A covered entity may not use the service with protected health information unless all required business associate agreements, provider approvals, product configuration, and operating controls are verified."
+      ]
+    },
+    {
+      "id": "intellectual-property-feedback",
+      "heading": "7. Intellectual property and feedback",
+      "paragraphs": [
+        "Company and its licensors retain rights in the service, software, design, documentation, and content. Subject to these Terms, Company grants the user a limited, revocable, non-exclusive, non-transferable right to use the service during the beta.",
+        "Users retain rights in information they lawfully submit and grant Company the rights necessary to process it to provide, secure, and support the service. The approved treatment of product feedback, generated reports, and third-party content is {{PRODUCT_CONTENT_AND_FEEDBACK_TERMS}}."
+      ]
+    },
+    {
+      "id": "beta-availability",
+      "heading": "8. Beta service, changes, and availability",
+      "paragraphs": [
+        "The beta may change, contain errors, be unavailable, or be discontinued. Company may suspend access to protect clients, security, legal compliance, or service integrity. Material legal changes require a new governed version and, where required, renewed acceptance."
+      ]
+    },
+    {
+      "id": "risk-allocation",
+      "heading": "9. Disclaimers and allocation of risk",
+      "paragraphs": [
+        "The warranty, liability, indemnity, insurance, claim-period, and mandatory carve-out terms approved for this beta are {{COUNSEL_APPROVED_RISK_TERMS}}."
+      ]
+    },
+    {
+      "id": "termination-disputes",
+      "heading": "10. Termination, law, disputes, and notices",
+      "paragraphs": [
+        "Account termination effects, data export or deletion timing, survival provisions, governing law, venue, dispute process, class-action or arbitration terms if any, and notices are {{GOVERNING_LAW_AND_DISPUTES}}.",
+        "Legal notices must be sent to {{LEGAL_NOTICE_CONTACT}}. Support requests may be sent to {{SUPPORT_CONTACT}}."
+      ]
+    }
+  ],
+  "bodySha256": "",
+  "supersedesId": null,
+  "changeFromPrior": "initial",
+  "acceptanceRequired": true,
+  "counselApprovalRef": null
+}

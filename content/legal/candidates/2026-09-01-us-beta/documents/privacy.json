@@ -1,0 +1,105 @@
+{
+  "id": "privacy-us-beta-candidate-20260901",
+  "kind": "privacy",
+  "version": "candidate-2026-09-01.1",
+  "status": "draft",
+  "title": "Privacy Policy",
+  "context": {
+    "jurisdiction": "US",
+    "locale": "en-US",
+    "productScope": "us_fitness_wellness_assessment_beta_v1",
+    "audience": "public"
+  },
+  "effectiveAt": null,
+  "sections": [
+    {
+      "id": "scope-and-roles",
+      "heading": "1. Scope and roles",
+      "paragraphs": [
+        "This Privacy Policy describes Posture AI, an invitation-only United States fitness and wellness posture-screening service used by movement professionals. The legal operator is {{LEGAL_OPERATOR_NAME}}, referred to as Company. A participating practitioner or practice generally decides why a client's screening information is collected and used; Company operates the software and supporting services.",
+        "This Policy is not a HIPAA compliance statement. The production beta is not authorized for covered-entity use or protected health information unless all required business associate agreements, provider approvals, product configuration, and operating controls are separately completed."
+      ]
+    },
+    {
+      "id": "information-collected",
+      "heading": "2. Information collected",
+      "paragraphs": [
+        "Practitioner and organization information may include account identity, email, display name, practice name, role, organization affiliation, multi-factor authentication status, access status, and security or recovery events.",
+        "Client profile information may include name, date of birth, sex at birth, height, weight, practitioner notes, consent status, and creation or update timestamps.",
+        "Screening information may include derived pose-landmark coordinates, capture view and quality metadata, measurements, scores, findings, uncertainty or stability indicators, practitioner approvals, recommendations when enabled, and assessment history.",
+        "Consent and legal records may include signer name, relationship to the client, grant or withdrawal time, document identifier, version, content hash, effective date, jurisdiction, product scope, and an integrity hash of the consent event.",
+        "Report, workout, and sharing records may include generated PDF reports, private storage paths, exercise or workout content, progress, ratings, hashed access credentials, expiration and revocation status, and minimized access events.",
+        "Operational records may include pseudonymous or hashed identifiers, rate-limit counters, request outcome codes, security events, and provider-generated service logs."
+      ]
+    },
+    {
+      "id": "camera-and-image-handling",
+      "heading": "3. Camera and image handling",
+      "paragraphs": [
+        "In the current governed capture path, the browser processes camera frames or a selected image to derive body-position landmarks. The assessment API accepts derived landmark coordinates and bounded capture metadata and rejects unexpected image, data-URL, base64, blob, or byte fields. New assessment records are designed not to persist source photo or video bytes.",
+        "Historical storage objects, provider backups, and provider logs may follow separate deletion and expiration schedules described below."
+      ]
+    },
+    {
+      "id": "uses",
+      "heading": "4. How information is used",
+      "paragraphs": [
+        "Information is used to authenticate practitioners, manage client records and consent, derive posture-screening measurements, present practitioner-reviewed summaries, generate reports, provide optional reviewed movement content, maintain security and availability, respond to privacy requests, and document legal acceptance and data lifecycle events.",
+        "Posture AI is a screening support tool. Information and outputs are not represented as a medical diagnosis, medical advice, emergency service, or substitute for an examination by a qualified health professional."
+      ]
+    },
+    {
+      "id": "disclosures",
+      "heading": "5. Disclosures and service providers",
+      "paragraphs": [
+        "Client information is available to the practitioner or practice responsible for the client, subject to account, tenant, and access controls. A subject may receive an approved report or use a controlled consent or workout link.",
+        "Company uses the service providers listed in {{PROVIDER_AND_SUBPROCESSOR_SCHEDULE}}. Company may disclose information when required by law, to protect safety or rights, or in a reviewed business transaction, subject to applicable notice and contractual requirements.",
+        "Company does not authorize sale of client screening information or disclosure for cross-context behavioral advertising."
+      ]
+    },
+    {
+      "id": "retention-deletion",
+      "heading": "6. Retention, withdrawal, and deletion",
+      "paragraphs": [
+        "Company retains information according to {{APPROVED_RETENTION_SCHEDULE}}, subject to legal holds, security needs, and the provider limitations described in this Policy.",
+        "The application supports consent withdrawal and client erasure. Database erasure is designed to delete relational screening records, redact specified identity fields, create a minimized receipt, and queue known private report objects for retryable deletion. A deletion response may show that provider cleanup remains pending.",
+        "Backups, provider logs, legal records that must be retained, and deletion receipts may not disappear at the same moment as an application deletion."
+      ]
+    },
+    {
+      "id": "rights",
+      "heading": "7. Choices and rights",
+      "paragraphs": [
+        "A client or authorized representative may ask the responsible practitioner to access, correct, withdraw consent for, or delete client information. Company contact method: {{PRIVACY_CONTACT}}. Company will authenticate requests and provide additional rights required by applicable law, including appeal or authorized-agent procedures where applicable."
+      ]
+    },
+    {
+      "id": "minors",
+      "heading": "8. Children and minors",
+      "paragraphs": [
+        "The production policy for minors is {{MINOR_POLICY}}. The application blocks screening for anyone under 13 and, if ages 13 through 17 are permitted, requires consent recorded from a parent or legal guardian before capture."
+      ]
+    },
+    {
+      "id": "security",
+      "heading": "9. Security and incidents",
+      "paragraphs": [
+        "Company uses access controls, multi-factor authentication gates, row-level authorization, private storage, bounded input validation, and pseudonymous operational logging as application safeguards. No system is perfectly secure.",
+        "Company's approved incident response and notice commitments are {{INCIDENT_RESPONSE_COMMITMENTS}}."
+      ]
+    },
+    {
+      "id": "changes-contact",
+      "heading": "10. Changes and contact",
+      "paragraphs": [
+        "Material changes to this Policy or the legal context require a new version and may require renewed consent or practitioner acceptance. Non-material changes must be linked through an approved version history.",
+        "Contact: {{LEGAL_OPERATOR_NAME}}, {{LEGAL_OPERATOR_ADDRESS}}; privacy: {{PRIVACY_CONTACT}}; support: {{SUPPORT_CONTACT}}."
+      ]
+    }
+  ],
+  "bodySha256": "",
+  "supersedesId": null,
+  "changeFromPrior": "initial",
+  "acceptanceRequired": true,
+  "counselApprovalRef": null
+}

@@ -40,6 +40,18 @@ at 320, 375, 414, 768, 1024, or 1440 px; representative 320/1440 screenshots wer
 reviewed; the browser console was clean. The desktop Chromium Axe budget and workout
 player suite are green. Evidence and remaining device-only limits are in `PASS-06.md`.
 
+## Iteration 9 solo synthetic staging addendum (2026-09-01)
+
+This pass is intentionally scoped to the new solo-owner staging and feedback surfaces. It
+uses only local Supabase and deterministic synthetic records; production and real client
+data are excluded.
+
+| ID | Item | Roles | Acceptance criteria | Edge cases (risk-ranked) | Pass 9 |
+|---|---|---|---|---|---|
+| SOLO-01 | `staging:solo:prepare` + owner access file | P | Local reset seeds the deterministic 30-client owner; access card is mode `0600`; password plus existing verified TOTP reaches dashboard | any non-loopback Supabase URL is refused; missing local keys fail closed; production ref denylist | PASS — fresh migration/reset/seed/build completed; access file mode `0600`; password + verified TOTP and sign-out/relogin passed at 390×844 |
+| SOLO-02 | synthetic banner + `/api/health` | P, A | Auth and app pages visibly say synthetic test data; health reports `local_synthetic` and current schema without secret/provider identity | anonymous health response contains no credential; production tier rejects test flags | PASS — visible synthetic banner; health 200 `database=connected`, `schema=ready`, `tier=local_synthetic`, `synthetic_data=true`; provider/credential identity absent; loopback reachable and host LAN address refused on 54321/54322 |
+| FB-01 | `/feedback` + `/api/feedback` | P, A | Authenticated owner can submit, list, and triage a bounded bug/idea/general record; environment and commit are server-bound | anonymous denied; credential-like/control text rejected; cross-practitioner rows hidden by RLS | PASS — create/list/triage survived reload; credential-like submission rejected 422; anonymous GET rejected 401; zero browser-console errors |
+
 ## Auth & account
 
 | ID | Item | Roles | Acceptance criteria | Edge cases (risk-ranked) | Pass 1 |

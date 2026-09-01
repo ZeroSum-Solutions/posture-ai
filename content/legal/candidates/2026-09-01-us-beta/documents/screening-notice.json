@@ -1,0 +1,32 @@
+{
+  "id": "screening-notice-us-beta-candidate-20260901",
+  "kind": "screening_notice",
+  "version": "candidate-2026-09-01.1",
+  "status": "draft",
+  "title": "Screening Notice",
+  "context": {
+    "jurisdiction": "US",
+    "locale": "en-US",
+    "productScope": "us_fitness_wellness_assessment_beta_v1",
+    "audience": "public"
+  },
+  "effectiveAt": null,
+  "sections": [
+    {
+      "id": "notice",
+      "heading": null,
+      "paragraphs": [
+        "SCREENING SUPPORT ONLY. Posture AI provides two-dimensional posture-screening information for review by a qualified professional. It is not a medical diagnosis, medical advice, treatment, emergency service, or substitute for a qualified professional examination.",
+        "Results can be affected by pose, clothing, camera position, lighting, visibility, image quality, monocular perspective, model behavior, and measurement assumptions. Scores, grades, zones, stability, and uncertainty indicators do not guarantee clinical accuracy, health status, injury risk, or future outcome.",
+        "A practitioner must review the complete capture and results before sharing or acting on them. Exercise or movement suggestions, if enabled, are informational and are not medical orders. Stop if pain, dizziness, balance difficulty, neurological symptoms, acute injury, or other concerning symptoms occur and seek appropriate professional or emergency care.",
+        "Do not use Posture AI as the sole basis for diagnosis, treatment, return-to-activity, employment, insurance, disability, legal, or other safety-critical decisions.",
+        "Regulatory counsel must approve the final intended-use wording. Calling a product screening-only does not itself determine whether federal or state device, professional-practice, or consumer-protection rules apply."
+      ]
+    }
+  ],
+  "bodySha256": "",
+  "supersedesId": null,
+  "changeFromPrior": "initial",
+  "acceptanceRequired": false,
+  "counselApprovalRef": null
+}

@@ -4,6 +4,7 @@ import './globals.css'
 import AppShell from '@/components/AppShell'
 import { siteOrigin } from '@/lib/site-origin'
 import { serverClinicalContentAccess } from '@/lib/clinical-content/database'
+import { validateDeploymentEnvironment } from '@/lib/staging/environment'
 
 // Clinical release activation is runtime authority. Never bake a fixture-enabled
 // navigation shell or gated child page into a build artifact.
@@ -46,10 +47,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const clinicalAccess = await serverClinicalContentAccess()
   const clinicalContentEnabled = clinicalAccess.surfaces.recommendations
     || clinicalAccess.surfaces.knowledgeLinks
+  const deployment = process.env.POSTURE_DEPLOYMENT_TIER
+    ? validateDeploymentEnvironment(process.env)
+    : null
   return (
     <html lang="en" className={uiFont.variable}>
       <body>
-        <AppShell clinicalContentEnabled={clinicalContentEnabled}>{children}</AppShell>
+        <AppShell
+          clinicalContentEnabled={clinicalContentEnabled}
+          deploymentTier={deployment?.tier}
+        >
+          {children}
+        </AppShell>
       </body>
     </html>
   )

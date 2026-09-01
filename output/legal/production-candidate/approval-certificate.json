@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "certificateId": "pai-legal-approval-2026-09-01-us-beta",
+  "approvalReference": "",
+  "status": "awaiting_signature",
+  "approvedAt": "",
+  "counsel": {
+    "name": "",
+    "title": "",
+    "organization": ""
+  },
+  "context": {
+    "jurisdiction": "US",
+    "locale": "en-US",
+    "productScope": "us_fitness_wellness_assessment_beta_v1"
+  },
+  "factsSha256": "a2f81e68bdb4bd94d126547daf7cc78c51b3e2f19c1e6fca8a0d03cebeb4fdc9",
+  "artifactManifestSha256": "a900bd7669ac33405c6ffd8b306d6f0039890da1b0eb9dbc328d2a12bd882d50",
+  "documents": [
+    {
+      "kind": "privacy",
+      "id": "privacy-us-beta-candidate-20260901",
+      "version": "candidate-2026-09-01.1",
+      "effectiveAt": "",
+      "audience": "public",
+      "bodySha256": "874c24c6839996629e98e736e8db37a0ebeed4d998c3deaa550d0b5d6be7183c",
+      "supersedesId": null,
+      "changeFromPrior": "initial",
+      "cleanDocxSha256": "58be256c2e956c8935d855a2fac211719c3ff340fb1006ef0bcf36e911c02ba0",
+      "cleanPdfSha256": "0d698e7addd9f332ec23cfc032de0d85b9babc8f7e818dc52a57b44894bdc244"
+    },
+    {
+      "kind": "terms",
+      "id": "terms-us-beta-candidate-20260901",
+      "version": "candidate-2026-09-01.1",
+      "effectiveAt": "",
+      "audience": "practitioner",
+      "bodySha256": "6a0ebc2e69a819f3183292dd03e9159d2057be49bccff466f342dcd282f6127f",
+      "supersedesId": null,
+      "changeFromPrior": "initial",
+      "cleanDocxSha256": "056420559c802fd30ef96c027ae79d7669a475c0a3d4c4ea6b3b0f65cdcbb1e7",
+      "cleanPdfSha256": "3b6854eded31c52c08d61eb183d62712da0fee0e492fbfe24b38290d11e7087b"
+    },
+    {
+      "kind": "subject_consent",
+      "id": "subject-consent-us-beta-candidate-20260901",
+      "version": "candidate-2026-09-01.1",
+      "effectiveAt": "",
+      "audience": "subject",
+      "bodySha256": "20e954cde5acbd3ff94c2ace1701cfd62c9f26a5e29a355f2632516a61f5e687",
+      "supersedesId": null,
+      "changeFromPrior": "initial",
+      "cleanDocxSha256": "fd4585dbe3d189eef7029ebfa013a2b134436953926efb4913cdc0db96e51dc2",
+      "cleanPdfSha256": "78d656299690b398d7ec4ea452897c5a0fa9549766bcc9eac8201f93cce14653"
+    },
+    {
+      "kind": "screening_notice",
+      "id": "screening-notice-us-beta-candidate-20260901",
+      "version": "candidate-2026-09-01.1",
+      "effectiveAt": "",
+      "audience": "public",
+      "bodySha256": "65e798cc59fbb87c3c1c658a21908d3b3dab3b015fe5f28dead30e1848d8cfa2",
+      "supersedesId": null,
+      "changeFromPrior": "initial",
+      "cleanDocxSha256": "d18434ad32bcf2eafa84836b265f079e2b9279f7eff0a19dcfa4a372a6a53427",
+      "cleanPdfSha256": "65c7d6dbdd67e05ce44419c063300b70198e8780f4acf4fcb71ea9d4caf1a8ff"
+    }
+  ],
+  "signedCertificatePdfSha256": "",
+  "signatureMethod": "",
+  "signedArtifactLocator": "",
+  "verifiedBy": "",
+  "verifiedAt": ""
+}

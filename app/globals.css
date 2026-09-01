@@ -214,6 +214,38 @@ h1, h2, h3 { font-family: var(--font-sans); font-weight: 300; line-height: 1.12;
 
 .a-help { font-size: 12px; font-weight: 300; line-height: 1.55; color: var(--text-tertiary); }
 
+.synthetic-environment-banner {
+  position: fixed;
+  z-index: 120;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 24px), 720px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 212, 92, 0.52);
+  border-radius: 999px;
+  background: rgba(43, 31, 0, 0.94);
+  color: #fff2c2;
+  font: 400 12px/1.35 var(--font-sans);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.synthetic-environment-banner strong { color: #ffd45c; font-weight: 500; }
+
+@media (max-width: 560px) {
+  .synthetic-environment-banner {
+    border-radius: 16px;
+    text-align: center;
+  }
+}
+
 /* An error states what happened; it never relies on colour alone. */
 .a-error {
   display: flex; align-items: flex-start; gap: 6px;

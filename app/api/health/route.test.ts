@@ -38,10 +38,30 @@ import { GET } from './route'
 
 describe('GET /api/health schema readiness', () => {
   beforeEach(() => {
+    vi.unstubAllEnvs()
     observedProbes.length = 0
     observedRpcProbes.length = 0
     for (const key of Object.keys(probeResults)) delete probeResults[key]
     for (const key of Object.keys(rpcProbeResults)) delete rpcProbeResults[key]
+  })
+
+  test('returns a sanitized synthetic staging identity when explicitly configured', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    vi.stubEnv('POSTURE_DEPLOYMENT_TIER', 'staging')
+    vi.stubEnv('POSTURE_TEST_MODE_ENABLED', '1')
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://staging-ref.supabase.co')
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://staging-posture-ai.vercel.app')
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://staging-posture-ai.vercel.app')
+
+    const response = await GET()
+
+    expect(await response.json()).toMatchObject({
+      deployment: {
+        tier: 'staging',
+        legal_documents: 'fixture',
+        synthetic_data: true,
+      },
+    })
   })
 
   test('probes every schema contract required by current application paths', async () => {
@@ -62,6 +82,7 @@ describe('GET /api/health schema readiness', () => {
       'clinical_content_release_items.release_id, item_id, item_sha256, review_status',
       'reports.report_scope, clinical_content_version, clinical_inventory_sha256, clinical_review_receipt_sha256',
       'workout_sessions.clinical_content_version, clinical_inventory_sha256, clinical_review_receipt_sha256',
+      'product_feedback.submission_id, type, severity, status, environment, app_commit',
     ]))
     expect(observedRpcProbes).toEqual(expect.arrayContaining([
       {
@@ -108,6 +129,7 @@ describe('GET /api/health schema readiness', () => {
     'clinical_content_release_items.release_id, item_id, item_sha256, review_status',
     'reports.report_scope, clinical_content_version, clinical_inventory_sha256, clinical_review_receipt_sha256',
     'workout_sessions.clinical_content_version, clinical_inventory_sha256, clinical_review_receipt_sha256',
+    'product_feedback.submission_id, type, severity, status, environment, app_commit',
   ])('reports pending_migration when %s is missing', async (probe) => {
     probeResults[probe] = { error: { code: '42703', message: 'column does not exist' } }
 

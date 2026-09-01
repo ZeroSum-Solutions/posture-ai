@@ -1,7 +1,7 @@
 # Posture AI — Ops Runbook
 
 Production operations reference for the Next.js app on Vercel + Supabase.
-Last updated: 2026-07-19 (production-readiness engineering; no provider mutation).
+Last updated: 2026-09-01 (solo synthetic staging, feedback, and legal candidate workflow; no production provider mutation).
 
 ## Topology
 
@@ -24,9 +24,11 @@ connector is OAuth-scoped to a different org — use the Management API
 | `NEXT_PUBLIC_SUPABASE_URL` | prod/preview/dev (Vercel) | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | prod/preview/dev | Public anon key (RLS enforced) |
 | `NEXT_PUBLIC_SITE_URL` | prod/preview/dev | Canonical public origin; production must be `https://posture-ai-ivory.vercel.app` |
+| `NEXT_PUBLIC_APP_URL` | prod/preview/dev | Exact application origin; must equal `NEXT_PUBLIC_SITE_URL` in declared staging |
 | `SUPABASE_SERVICE_ROLE_KEY` | prod/preview only | Server-only; never client-bundled |
 | `CRON_SECRET` | prod/preview only | Vercel bearer secret for the daily privacy-maintenance route; required or the route returns 503 |
 | `POSTURE_TEST_MODE_ENABLED` | **never in production** | Server gate for fixture scoring; set to `1` only by the e2e runner/CI |
+| `POSTURE_DEPLOYMENT_TIER` | all | Explicit `production`, `staging`, or `local_synthetic` identity; fixture mode requires a synthetic tier |
 | `NEXT_PUBLIC_POSE_MODEL` | optional | `lite` (default) or `full` MediaPipe model |
 | `NEXT_PUBLIC_SHOW_UNREVIEWED_CONTENT` | **never in production** | Public half of the explicit clinical test fixture; has no effect unless the server-only test flag is also `1` |
 | `CLINICAL_CONTENT_RELEASE_ID` | server-only; absent until HG-03 | Exact approved release ID committed in `content/clinical-review-ledger.json` |
@@ -39,6 +41,16 @@ connector is OAuth-scoped to a different org — use the Management API
 - **Manual**: `npx vercel deploy --prod --yes --token "$VERCEL_TOKEN"`.
 - **Verify**: `curl https://posture-ai-ivory.vercel.app/api/health` →
   `{"status":"ok","database":"connected","schema":"ready"}`.
+
+## Solo synthetic staging
+
+The canonical owner procedure is [Solo Synthetic Staging](qa/SOLO_SYNTHETIC_STAGING.md). It runs the production Next.js bundle against loopback-only Supabase, writes disposable login and authenticator values to a mode-`0600` ignored file, and seeds only synthetic records. It is the immediate solo-engineer feedback lane; it is not a production deployment and must never be pointed at the production Supabase project.
+
+Product feedback is stored in `product_feedback` through `/api/feedback`. Authentication, practitioner admission, AAL2, rate limiting, row ownership, and RLS remain active. The form accepts text only and explicitly forbids real client identity, health data, images, passwords, authenticator material, and access tokens. `/api/health` probes the feedback schema so a missed migration reports `pending_migration`.
+
+## Production legal candidate package
+
+The canonical signing and exact-document import procedure is [Production Legal Package Workflow](legal/PRODUCTION_LEGAL_PACKAGE.md). Candidate generation cannot approve or activate legal text. Production import requires completed owner facts, qualified-counsel signature, independent human authority verification, exact artifact-manifest hashes, and an approval receipt. The one-way legal-governance activation remains the separate HG-02 procedure below.
 
 ## Rollback
 
@@ -213,11 +225,11 @@ The physical validation command is:
 ```bash
 npm run device:evidence:check -- \
   --contract docs/qa/device-release-contract.json \
-  --receipt /protected/proof-root/device-receipt.json \
-  --evidence-root /protected/raw-device-evidence \
-  --release-configuration-receipt /protected/proof-root/release-configuration.json \
-  --expected-commit <40-character-release-sha> \
-  --expected-configuration-hash <sha256>
+  --receipt "${DEVICE_RECEIPT}" \
+  --evidence-root "${DEVICE_EVIDENCE_ROOT}" \
+  --release-configuration-receipt "${RELEASE_CONFIGURATION_RECEIPT}" \
+  --expected-commit "${EXPECTED_RELEASE_COMMIT}" \
+  --expected-configuration-hash "${EXPECTED_CONFIGURATION_HASH}"
 ```
 
 `release-configuration.json` must contain exactly `commit`, `configuration_hash`, and a nonempty `hg04_approved_reviewer_public_key_fingerprints` array. Those values are the production reviewer-key authority and must bind the same release; repository fixture keys are never accepted in physical mode.
@@ -366,7 +378,7 @@ cutover time and the one-hour drain completion in the release evidence.
   thoracic-kyphosis / APT metrics and any 2D varus-valgus cut-point remain deferred
   to the Layer-1 validation study (no honest 2D/goniometric citation exists yet).
 - **"All Matched Exercises" maintain matches** (app follow-up): `deriveExerciseRecommendations`
-  (`app/assessments/[id]/page.tsx`) surfaces `min_zone:'maintain'` exercises for any
+  in [assessment page](../app/assessments/%5Bid%5D/page.tsx) surfaces `min_zone:'maintain'` exercises for any
   reliable finding at maintain zone (deviation 0), so a neutral metric still lists
   preventive exercises. Product decision whether to suppress maintain-zone matches;
   not a scoring bug.

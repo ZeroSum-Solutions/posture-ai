@@ -3,9 +3,13 @@ import { NextResponse } from 'next/server'
 import { logEvent } from '@/lib/log'
 import { clinicalContentAccess } from '@/lib/clinical-content/runtime'
 import { verifyClinicalContentAccess } from '@/lib/clinical-content/database'
+import { validateDeploymentEnvironment } from '@/lib/staging/environment'
 
 export async function GET() {
   try {
+    const deployment = process.env.POSTURE_DEPLOYMENT_TIER
+      ? validateDeploymentEnvironment(process.env)
+      : null
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -32,6 +36,7 @@ export async function GET() {
       supabase.from('clinical_content_release_items').select('release_id, item_id, item_sha256, review_status').limit(0),
       supabase.from('reports').select('report_scope, clinical_content_version, clinical_inventory_sha256, clinical_review_receipt_sha256').limit(0),
       supabase.from('workout_sessions').select('clinical_content_version, clinical_inventory_sha256, clinical_review_receipt_sha256').limit(0),
+      supabase.from('product_feedback').select('submission_id, type, severity, status, environment, app_commit').limit(0),
       supabase.rpc('list_owned_clients_page', {
         p_search: '',
         p_snapshot_at: '1970-01-01T00:00:00.000Z',
@@ -79,6 +84,13 @@ export async function GET() {
         status: Object.values(clinicalAccess.surfaces).some(Boolean) ? 'active' : 'assessment_only',
         reason: clinicalAccess.reason,
       },
+      ...(deployment ? {
+        deployment: {
+          tier: deployment.tier,
+          legal_documents: deployment.legalDocuments,
+          synthetic_data: deployment.syntheticData,
+        },
+      } : {}),
       timestamp: new Date().toISOString(),
     }, { status: responseStatus })
   } catch {

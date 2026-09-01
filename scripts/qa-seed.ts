@@ -14,6 +14,7 @@
 import { createClient } from '@supabase/supabase-js'
 import pg from 'pg'
 import { createHash } from 'node:crypto'
+import { resolve } from 'node:path'
 import { assessPosture, testLandmarksFrames } from '@posture-ai/engine'
 import { buildFindingRow } from '../lib/findings/buildFindingRow'
 import { stripFaceLandmarks } from '../lib/pose/face-min'
@@ -26,6 +27,7 @@ import {
   activateLocalPractitionerAal2,
   provisionLocalInvitedPractitioner,
 } from '../e2e/helpers/practitioner-auth'
+import { ownerAccessSummary, writeOwnerAccessFile } from '../lib/staging/access-card'
 
 // ─────────────────────────────────────────────────────────────
 // Config — local demo keys (public, same on every dev machine)
@@ -909,8 +911,19 @@ async function main() {
 
   console.table(counts.rows[0])
 
-  console.log('\nLocal QA practitioner credentials (disposable fixtures only):')
-  console.table(qaPractitionerCredentials)
+  const ownerCredential = qaPractitionerCredentials.find(
+    (credential) => credential.email === 'qa+prac-typical@example.test',
+  )
+  if (!ownerCredential) throw new Error('Synthetic solo-owner credential was not created')
+  const accessPath = resolve('.posture-ai/solo-owner-access.txt')
+  const ownerAccess = {
+    appUrl: 'http://127.0.0.1:3000/auth/sign-in',
+    email: ownerCredential.email,
+    password: ownerCredential.password,
+    totpSecret: ownerCredential.totp_secret,
+  }
+  await writeOwnerAccessFile(accessPath, ownerAccess)
+  console.log(`\n${ownerAccessSummary(accessPath, ownerAccess)}`)
 
   await pool.end()
   console.log('\nDone.')

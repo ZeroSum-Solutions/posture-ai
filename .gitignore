@@ -31,6 +31,9 @@ public/mediapipe/wasm/
 .claude/worktrees/
 # codegraph local code-intelligence index (SQLite DB, machine-local)
 .codegraph/
+.posture-ai/
+tmp/
+.tmp/
 
 # Local Claude Code / CodeGraph config (per-machine, not shared)
 .claude/*

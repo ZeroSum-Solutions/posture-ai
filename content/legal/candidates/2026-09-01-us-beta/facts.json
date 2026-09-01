@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "2026-09-01-us-beta",
+  "status": "owner_completion_required",
+  "launchBoundary": "Invitation-only United States fitness and wellness assessment beta using synthetic data until production approval",
+  "facts": {
+    "legal_effective_at": null,
+    "legal_operator_name": null,
+    "legal_operator_entity_type": null,
+    "legal_operator_registration_state": null,
+    "legal_operator_address": null,
+    "privacy_contact": null,
+    "legal_notice_contact": null,
+    "support_contact": null,
+    "states_served": null,
+    "eligible_practitioner_scope": null,
+    "minor_policy": null,
+    "hipaa_covered_entity_policy": null,
+    "retention_schedule": null,
+    "risk_allocation_terms": null,
+    "governing_law_and_disputes": null,
+    "provider_and_subprocessor_schedule": null,
+    "incident_response_commitments": null
+  },
+  "attestation": {
+    "productOwnerName": null,
+    "productOwnerSignature": null,
+    "signedAt": null
+  }
+}
