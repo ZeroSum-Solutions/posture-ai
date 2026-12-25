@@ -27,9 +27,10 @@ vi.mock('next/navigation', () => ({
 }))
 
 import SettingsPage from './page'
+import { ToastProvider } from '@/components/ui/Toast'
 
 async function submitPasswordChange() {
-  render(<SettingsPage />)
+  render(<SettingsPage />, { wrapper: ToastProvider })
   fireEvent.click(await screen.findByRole('button', { name: /Privacy & data/ }))
   fireEvent.change(await screen.findByLabelText('Current password'), { target: { value: 'old-password-123' } })
   fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-password-456789' } })
@@ -67,6 +68,14 @@ describe('SettingsPage password change', () => {
 
     expect(await screen.findByText('Current password is incorrect.')).toBeTruthy()
     expect(session.updateUser).not.toHaveBeenCalled()
+  })
+
+  it('shows the toast above the open sheet, outside the inert page', async () => {
+    await submitPasswordChange()
+
+    const message = await screen.findByText('Password updated successfully')
+    expect(message.closest('[data-overlay-live]')?.parentElement).toBe(document.body)
+    expect(message.closest('[inert]')).toBeNull()
   })
 
   it('does not show provider error text when the update fails', async () => {

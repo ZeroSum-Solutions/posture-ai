@@ -18,6 +18,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 import SettingsPage from './page'
+import { ToastProvider } from '@/components/ui/Toast'
 
 describe('SettingsPage failed loads', () => {
   afterEach(() => {
@@ -33,7 +34,7 @@ describe('SettingsPage failed loads', () => {
       return { ok: false, status: 500, json: async () => ({ error: 'boom' }) }
     })
     vi.stubGlobal('fetch', fetchMock)
-    render(<SettingsPage />)
+    render(<SettingsPage />, { wrapper: ToastProvider })
 
     fireEvent.click(await screen.findByRole('button', { name: /Privacy & data/ }))
     const save = await screen.findByRole('button', { name: 'Save organization' })
@@ -52,7 +53,7 @@ describe('SettingsPage failed loads', () => {
       return { ok: true, status: 200, json: async () => ({ organization: null }) }
     })
     vi.stubGlobal('fetch', fetchMock)
-    render(<SettingsPage />)
+    render(<SettingsPage />, { wrapper: ToastProvider })
 
     fireEvent.click(await screen.findByRole('button', { name: /Practice info/ }))
     const save = await screen.findByRole('button', { name: /^Save changes/ })

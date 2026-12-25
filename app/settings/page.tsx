@@ -19,6 +19,7 @@ import { Select } from '@/components/ui/Select'
 import { Sheet } from '@/components/ui/Sheet'
 import { Switch } from '@/components/ui/Switch'
 import { TextField } from '@/components/ui/TextField'
+import { useToast } from '@/components/ui/Toast'
 import TopBar from '@/components/ui/TopBar'
 import styles from './SettingsPage.module.css'
 
@@ -50,7 +51,7 @@ export default function SettingsPage() {
   const [practitioner, setPractitioner] = useState<Practitioner | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const toast = useToast()
   const [displayName, setDisplayName] = useState('')
   const [practiceName, setPracticeName] = useState('')
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
@@ -114,8 +115,8 @@ export default function SettingsPage() {
         setBaaStatus(org.baa_status || 'not_required')
         setBaaSignedAt(org.baa_signed_at ? String(org.baa_signed_at).slice(0, 10) : '')
       })
-      .catch(() => setToast({ type: 'error', message: 'Could not load organization settings. Refresh to try again.' }))
-  }, [])
+      .catch(() => toast.error('Could not load organization settings. Refresh to try again.'))
+  }, [toast])
 
   const signOutFormRef = useRef<HTMLFormElement>(null)
 
@@ -194,8 +195,7 @@ export default function SettingsPage() {
   }
 
   function showToast(type: 'success' | 'error', message: string) {
-    setToast({ type, message })
-    setTimeout(() => setToast(null), 4000)
+    toast[type](message)
   }
 
   async function handleSaveProfile(e: React.FormEvent) {
@@ -379,12 +379,6 @@ export default function SettingsPage() {
       {/* The subtitle (the signed-in account) also keeps the large title's
           scroll sentinel clear of the bar, so it does not start collapsed. */}
       <TopBar title="Profile" subtitle={accountEmail || ' '} />
-
-      {toast && (
-        <div className={styles.toastWrap}>
-          <Banner variant={toast.type === 'success' ? 'success' : 'error'}>{toast.message}</Banner>
-        </div>
-      )}
 
       <div className={`app-screen-x ${styles.page}`}>
         {/* Hero: the practice identity as ONE tappable object (identity +
