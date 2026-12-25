@@ -84,8 +84,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     trackOverlayOrigins()
     const el = document.createElement('div')
-    const host = document.querySelector('.app-shell') ?? document.body
-    host.appendChild(el)
+    // On <body>, above the portaled Sheet/Dialog, which leave marked hosts out
+    // of the inert page so a toast is still seen and announced.
+    el.setAttribute('data-overlay-live', '')
+    document.body.appendChild(el)
     // The one necessary post-hydration setState: there is no portal target
     // until the DOM exists. It fires once, immediately after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
