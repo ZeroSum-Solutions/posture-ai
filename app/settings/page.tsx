@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useRef, type CSSProperties } from 'react'
+import { createClient } from '@supabase/supabase-js'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -299,7 +300,14 @@ export default function SettingsPage() {
       }
       // Re-verify the current password before changing it — updateUser alone
       // would let any active session set a new password without proving identity.
-      const { error: verifyError } = await supabase.auth.signInWithPassword({
+      // On a throwaway client: signing in on the cookie-backed one would replace
+      // an MFA user's AAL2 session with AAL1, and updateUser would be refused.
+      const verifier = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        { auth: { persistSession: false, autoRefreshToken: false } },
+      )
+      const { error: verifyError } = await verifier.auth.signInWithPassword({
         email: user.email,
         password: currentPassword,
       })
@@ -307,9 +315,11 @@ export default function SettingsPage() {
         showToast('error', 'Current password is incorrect.')
         return
       }
+      // 'local' ends only the check's session; the default would end every one.
+      await verifier.auth.signOut({ scope: 'local' })
       const { error } = await supabase.auth.updateUser({ password: newPassword })
       if (error) {
-        showToast('error', error.message)
+        showToast('error', 'Could not update your password. Try a different password, or sign out, sign in again and retry.')
       } else {
         showToast('success', 'Password updated successfully')
         setCurrentPassword('')
