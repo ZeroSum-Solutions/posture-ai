@@ -1,6 +1,8 @@
 // Resolves the local Supabase stack's URL + keys into E2E_* env vars, then
 // runs Playwright. Fails fast with a clear message if the stack is down.
 import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { BUILD_STAMP_PATH, buildEnvironment, buildStamp } from './e2e-build.mjs'
 
 // Playwright's webServer runs `npx next dev`, which does NOT trigger npm
 // pre-scripts — copy the self-hosted MediaPipe WASM assets explicitly or
@@ -31,27 +33,13 @@ if (!env.E2E_SUPABASE_URL || !env.E2E_SUPABASE_ANON_KEY || !env.E2E_SUPABASE_SER
   process.exit(1)
 }
 
-// In CI the webServer is `next start` (see playwright.config.ts), so build
-// here — after the stack env is resolved, because NEXT_PUBLIC_* values are
-// inlined into client bundles and the CSP connect-src at build time.
+// In CI the webServer is `next start` (see playwright.config.ts), so a build
+// for this exact stack must exist. ci-e2e-prepare.mjs normally made it already.
 if (process.env.CI) {
-  execFileSync('npx', ['next', 'build'], {
-    stdio: 'inherit',
-    env: {
-      ...env,
-      NEXT_PUBLIC_SUPABASE_URL: env.E2E_SUPABASE_URL,
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: env.E2E_SUPABASE_ANON_KEY,
-      SUPABASE_SERVICE_ROLE_KEY: env.E2E_SUPABASE_SERVICE_ROLE_KEY,
-      POSTURE_TEST_MODE_ENABLED: '1',
-      // All seeded muscle-KB content is clinically unreviewed; production builds
-      // hide it unless this flag is set, and muscle-kb/unreviewed-content/a11y
-      // specs depend on it rendering.
-      NEXT_PUBLIC_SHOW_UNREVIEWED_CONTENT: '1',
-      // NEXT_PUBLIC_* is inlined at build time; keep it equal to the
-      // playwright.config.ts webServer origin so invitation links stay local.
-      NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${env.E2E_PORT ?? '3100'}`,
-    },
-  })
+  const target = { url: env.E2E_SUPABASE_URL, anonKey: env.E2E_SUPABASE_ANON_KEY, serviceRoleKey: env.E2E_SUPABASE_SERVICE_ROLE_KEY }
+  const reusable = existsSync(BUILD_STAMP_PATH)
+    && readFileSync(BUILD_STAMP_PATH, 'utf8') === buildStamp(env, target)
+  if (!reusable) execFileSync('npx', ['next', 'build'], { stdio: 'inherit', env: buildEnvironment(env, target) })
 }
 
 const result = spawnSync('npx', ['playwright', 'test', ...process.argv.slice(2)], {
