@@ -48,3 +48,35 @@ describe('ClientForm date of birth (QA-024)', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 })
+
+describe('ClientForm stored measurements', () => {
+  const renderEdit = () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    render(<ClientForm mode="edit" initial={{ first_name: 'Ada', last_name: 'Lovelace', height_cm: 170, weight_kg: 70.15 }} cancelHref="/clients" onSubmit={onSubmit} />)
+    return onSubmit
+  }
+  const save = () => fireEvent.submit(screen.getByRole('form', { name: 'Edit client form' }))
+
+  test('keeps untouched height and weight exactly as stored', async () => {
+    const onSubmit = renderEdit()
+    fireEvent.change(screen.getByLabelText(/Notes/), { target: { value: 'x' } })
+    save()
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ height_cm: 170, weight_kg: 70.15 })))
+  })
+
+  test('does not drift when units are switched back and forth', async () => {
+    const onSubmit = renderEdit()
+    fireEvent.click(screen.getByText('Metric (cm / kg)'))
+    expect((screen.getByLabelText(/Height \(cm\)/) as HTMLInputElement).value).toBe('170')
+    fireEvent.click(screen.getByText('US (in / lb)'))
+    save()
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ height_cm: 170, weight_kg: 70.15 })))
+  })
+
+  test('stores a measurement the practitioner typed', async () => {
+    const onSubmit = renderEdit()
+    fireEvent.change(screen.getByLabelText(/Height \(in\)/), { target: { value: '70' } })
+    save()
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ height_cm: 177.8, weight_kg: 70.15 })))
+  })
+})
