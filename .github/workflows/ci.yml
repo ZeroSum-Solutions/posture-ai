@@ -9,10 +9,16 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+# Everything runs side by side. Browser specs are split across runners by the
+# durations in e2e/shard-timings.json (see scripts/e2e-shards.mjs).
 jobs:
   checks:
-    name: Lint, typecheck, unit tests, build
+    name: Lint, typecheck, engine
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
@@ -27,18 +33,46 @@ jobs:
       - run: npm run lint:vocab
       - run: npm run readiness:inventory
       - run: npm run reliability:check
-      - run: npx vitest run
       - run: npm test -w @posture-ai/engine
       - run: npm run golden
+      - run: npm run performance:budgets:check
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run build
 
-  e2e:
-    name: Playwright e2e (local Supabase stack)
+  unit:
+    name: Unit tests ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    # GitHub-hosted runners take close to an hour for this suite (slower than
-    # the former Blacksmith runners); keep real headroom above that instead of
-    # relying on GitHub's 360-minute default.
-    timeout-minutes: 120
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/2', '2/2']
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --shard=${{ matrix.shard }}
+
+  contracts:
+    name: Database contracts (local Supabase stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -63,51 +97,45 @@ jobs:
           done
       - name: Critical contract ratchet
         run: npm run test:critical-contracts
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
-      - name: Run e2e suite
-        # Every spec that mounts the 3D posture-map viewer runs in the
-        # parallel e2e-webgl job instead (see playwright.config.ts); this
-        # keeps one slow WebGL spec from starving the rest of the suite on a
-        # single 2-vCPU runner.
-        run: npm run test:e2e
-        env:
-          E2E_SUITE: main
-      - name: Retain sanitized Playwright and Axe receipts
-        uses: actions/upload-artifact@v4
-        if: always()
-        # Non-fatal: no job or step downloads these artifacts, and the org's
-        # artifact storage quota is exhausted. Short retention limits storage use.
-        continue-on-error: true
-        with:
-          name: playwright-accessibility-receipts
-          path: |
-            test-results/playwright-results.json
-            test-results/a11y-receipts/
-          if-no-files-found: error
-          retention-days: 3
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        # Non-fatal: no job or step downloads these artifacts, and the org's
-        # artifact storage quota is exhausted. Short retention limits storage use.
-        continue-on-error: true
-        with:
-          name: playwright-artifacts
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 3
 
-  e2e-webgl:
-    name: Playwright e2e — 3D viewer specs (local Supabase stack)
+  e2e:
+    name: E2E ${{ matrix.id }}
     runs-on: ubuntu-latest
-    # This job only runs the handful of specs that mount the Three.js
-    # posture-map viewer (anatomy-viewer, muscle-3d, muscle-viewer-controls,
-    # muscle-kb, assessment-flow) plus the pixel-quality calibration gate.
-    # Split out of the main `e2e` job (2026-10) because, on GitHub-hosted
-    # runners' 2 vCPUs, the slow software-WebGL rendering these specs do was
-    # starving unrelated specs later in the same single-worker run.
-    timeout-minutes: 90
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: main, project: desktop-chromium, shard: 1/7, id: main-chromium-1, browsers: chromium }
+          - { suite: main, project: desktop-chromium, shard: 2/7, id: main-chromium-2, browsers: chromium }
+          - { suite: main, project: desktop-chromium, shard: 3/7, id: main-chromium-3, browsers: chromium }
+          - { suite: main, project: desktop-chromium, shard: 4/7, id: main-chromium-4, browsers: chromium }
+          - { suite: main, project: desktop-chromium, shard: 5/7, id: main-chromium-5, browsers: chromium }
+          - { suite: main, project: desktop-chromium, shard: 6/7, id: main-chromium-6, browsers: chromium }
+          - { suite: main, project: desktop-chromium, shard: 7/7, id: main-chromium-7, browsers: chromium }
+          - { suite: main, project: mobile-webkit, shard: 1/8, id: main-webkit-1, browsers: chromium webkit }
+          - { suite: main, project: mobile-webkit, shard: 2/8, id: main-webkit-2, browsers: chromium webkit }
+          - { suite: main, project: mobile-webkit, shard: 3/8, id: main-webkit-3, browsers: chromium webkit }
+          - { suite: main, project: mobile-webkit, shard: 4/8, id: main-webkit-4, browsers: chromium webkit }
+          - { suite: main, project: mobile-webkit, shard: 5/8, id: main-webkit-5, browsers: chromium webkit }
+          - { suite: main, project: mobile-webkit, shard: 6/8, id: main-webkit-6, browsers: chromium webkit }
+          - { suite: main, project: mobile-webkit, shard: 7/8, id: main-webkit-7, browsers: chromium webkit }
+          - { suite: main, project: mobile-webkit, shard: 8/8, id: main-webkit-8, browsers: chromium webkit }
+          - { suite: main, project: android-chromium-proxy, shard: 1/1, id: main-android-1, browsers: chromium }
+          - { suite: webgl, project: desktop-chromium, shard: 1/2, id: webgl-chromium-1, browsers: chromium }
+          - { suite: webgl, project: desktop-chromium, shard: 2/2, id: webgl-chromium-2, browsers: chromium }
+          - { suite: webgl, project: mobile-webkit, shard: 1/2, id: webgl-webkit-1, browsers: chromium webkit }
+          - { suite: webgl, project: mobile-webkit, shard: 2/2, id: webgl-webkit-2, browsers: chromium webkit }
+          - { suite: webgl, project: calibration, shard: 1/1, id: webgl-calibration-1, browsers: chromium, calibration: '1' }
+          - { suite: webgl-settle, project: desktop-chromium, shard: 1/3, id: webgl-settle-chromium-1, browsers: chromium }
+          - { suite: webgl-settle, project: desktop-chromium, shard: 2/3, id: webgl-settle-chromium-2, browsers: chromium }
+          - { suite: webgl-settle, project: desktop-chromium, shard: 3/3, id: webgl-settle-chromium-3, browsers: chromium }
+          - { suite: webgl-settle, project: mobile-webkit, shard: 1/3, id: webgl-settle-webkit-1, browsers: chromium webkit }
+          - { suite: webgl-settle, project: mobile-webkit, shard: 2/3, id: webgl-settle-webkit-2, browsers: chromium webkit }
+          - { suite: webgl-settle, project: mobile-webkit, shard: 3/3, id: webgl-settle-webkit-3, browsers: chromium webkit }
+    env:
+      E2E_SUITE: ${{ matrix.suite }}
+      CALIBRATION_CHECK: ${{ matrix.calibration }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -115,47 +143,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Start local Supabase (applies migrations)
-        shell: bash
-        run: |
-          attempt=1
-          until npx supabase start -x studio,inbucket,imgproxy,edge-runtime,logflare,vector; do
-            if (( attempt >= 3 )); then
-              echo "Supabase failed to start after ${attempt} attempts." >&2
-              exit 1
-            fi
-
-            wait_seconds=$((attempt * 15))
-            echo "Supabase start attempt ${attempt} failed; retrying in ${wait_seconds}s." >&2
-            sleep "${wait_seconds}"
-            attempt=$((attempt + 1))
-          done
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
-      - name: Run 3D viewer e2e specs
-        run: npm run test:e2e
-        env:
-          E2E_SUITE: webgl
-      # Non-blocking until the viewer's camera-settle signal is reliable on
-      # software WebGL (#160). Failures still surface as a warning annotation.
-      - name: Run camera-settle 3D specs (non-blocking, #160)
-        id: webgl_settle
-        continue-on-error: true
-        run: npm run test:e2e
-        env:
-          E2E_SUITE: webgl-settle
+      - name: Start Supabase, build the app and install browsers together
+        run: node scripts/ci-e2e-prepare.mjs ${{ matrix.browsers }}
+      # webgl-settle is non-blocking until the viewer's camera-settle signal is
+      # reliable on software WebGL (#160). Failures still surface as a warning.
+      - name: Run this shard's specs
+        id: specs
+        continue-on-error: ${{ matrix.suite == 'webgl-settle' }}
+        run: node scripts/e2e-shards.mjs ${{ matrix.project }} ${{ matrix.shard }}
       - name: Flag camera-settle failures
-        if: steps.webgl_settle.outcome == 'failure'
+        if: matrix.suite == 'webgl-settle' && steps.specs.outcome == 'failure'
         run: |
           echo "::warning title=Non-blocking 3D specs failed::Camera-settle specs failed (tracked in #160). Not blocking merge."
-      - name: Calibration drift gate
-        run: npm run calibrate:check
       - name: Retain sanitized Playwright and Axe receipts
         uses: actions/upload-artifact@v4
         if: always()
+        # Non-fatal: no job or step downloads these artifacts, and the org's
+        # artifact storage quota is exhausted. Short retention limits storage use.
         continue-on-error: true
         with:
-          name: playwright-accessibility-receipts-webgl
+          name: playwright-accessibility-receipts-${{ matrix.id }}
           path: |
             test-results/playwright-results.json
             test-results/a11y-receipts/
@@ -163,9 +170,10 @@ jobs:
           retention-days: 3
       - uses: actions/upload-artifact@v4
         if: failure()
+        # Non-fatal, for the same reason.
         continue-on-error: true
         with:
-          name: playwright-artifacts-webgl
+          name: playwright-artifacts-${{ matrix.id }}
           path: |
             playwright-report/
             test-results/
