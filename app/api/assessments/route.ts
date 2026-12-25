@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     // Verify the client is active and belongs to this practitioner.
     // The assessments_reject_deleted_client trigger is the hard race-safe guard;
     // this gives a clean 404 instead of a DB-error 500 in the common case.
-    const { data: client } = await service
+    const { data: client, error: clientError } = await service
       .from('clients')
       .select('id, date_of_birth')
       .eq('id', client_id)
@@ -82,6 +82,7 @@ export async function POST(req: NextRequest) {
       .is('deleted_at', null)
       .is('archived_at', null)
       .maybeSingle()
+    if (clientError) return NextResponse.json({ error: 'Failed to load client.' }, { status: 500 })
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 })
 
     if (operation.isPrototype) {

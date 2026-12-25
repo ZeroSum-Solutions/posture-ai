@@ -228,12 +228,15 @@ export function createTrainingOfflineOutbox(options: {
           return { kind: 'retry_later', acknowledgedCount, requestId: entry.envelope.requestId }
         }
         if (outcome.kind === 'acknowledged') {
-          // Rebase before removing: after an interruption the head replays
-          // idempotently and the rebase repeats harmlessly.
+          // One storage transaction removes the saved change and advances the rest.
+          // Split in two, an interruption would leave the saved change queued with
+          // a revision the server never saw, or later changes on the old revision.
           const nextRevision = revisionAfter(entry)
           if (nextRevision !== null) {
             advanced.set(revisionKey(entry), nextRevision)
-            await options.storage.rebasePending?.(rebaseScope(entry), entry.envelope.mutation.expectedRevision, nextRevision)
+            await options.storage.rebasePending?.(
+              rebaseScope(entry), entry.envelope.mutation.expectedRevision, nextRevision, entry.envelope.requestId,
+            )
           }
           await options.storage.remove(userId, entry.envelope.requestId)
           acknowledgedCount += 1

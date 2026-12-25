@@ -78,7 +78,8 @@ class MemoryTrainingOfflineStorage implements TrainingOfflineStorage {
     return true
   }
 
-  async rebasePending(scope: { userId: string; subjectId: string; sessionId: string }, from: number, to: number) {
+  async rebasePending(scope: { userId: string; subjectId: string; sessionId: string }, from: number, to: number, acknowledgedRequestId?: string) {
+    if (acknowledgedRequestId) await this.remove(scope.userId, acknowledgedRequestId)
     let count = 0
     for (const { envelope, status } of this.entries) {
       if (status !== 'pending' || envelope.userId !== scope.userId || envelope.subjectId !== scope.subjectId
@@ -481,6 +482,28 @@ describe('training offline outbox', () => {
     expect(await outbox.drain(server.replay)).toEqual({ kind: 'drained', acknowledgedCount: 4 })
     expect(server.revisions.get('session-1')).toBe(5)
     expect(server.revisions.get('session-2')).toBe(3)
+  })
+
+  it('never leaves a saved change queued at a new revision when the page closes after the acknowledgement', async () => {
+    const storage = new MemoryTrainingOfflineStorage()
+    const outbox = createTrainingOfflineOutbox({ storage, ownerId: 'tab-1' })
+    await outbox.activateUser(USER_A)
+    await outbox.enqueue(queuedSet(1))
+    await outbox.enqueue(queuedSet(2))
+    const server = revisionCheckingServer()
+    const rebase = storage.rebasePending.bind(storage)
+    storage.rebasePending = async (...input) => {
+      await rebase(...input)
+      throw new Error('page closed')
+    }
+
+    await expect(outbox.drain(server.replay)).rejects.toThrow('page closed')
+    expect((await storage.list(USER_A)).map(({ envelope }) => [envelope.requestId, envelope.mutation.expectedRevision]))
+      .toEqual([[queuedSet(2).requestId, 3]])
+
+    storage.rebasePending = rebase
+    expect(await outbox.drain(server.replay)).toEqual({ kind: 'drained', acknowledgedCount: 1 })
+    expect(server.revisions.get('session-1')).toBe(4)
   })
 
   it('still accepts an exact retry of the original input after its queued revision advanced', async () => {

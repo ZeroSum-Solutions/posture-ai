@@ -18,10 +18,10 @@ The canonical artifact is `content/clinical-content-inventory.json`.
 | Recommendation algorithms | 1 |
 
 Inventory SHA-256:
-`63b267ad929e24ff8a5b7b5119706839d37d489c2ea0f40e416a96a09f896e22`.
+`81fb13192f6c10a9c84106519ff6b0e0ba4a10e7dce6567d900544a60aa7b7d3`.
 
 Recommendation algorithm SHA-256:
-`9806767be45a413be532e207b27781a4ca77b518f8be2b10a9cda6a77fb8b08f`.
+`03f84325faf8167934526c5d2360264133134ede07d82bb499a4722c7e2677d0`.
 
 **2026-10-01: the HG-03 activation gate is removed** (owner decision). The runtime
 serves the full catalog to every practitioner as `clinical-content-open-<inventory prefix>`,

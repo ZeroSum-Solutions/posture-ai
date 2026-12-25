@@ -33,7 +33,7 @@ INSERT INTO public.clinical_content_releases (
   knowledge_links_enabled
 ) VALUES (
   'clinical-content-test-fixture-v1',
-  '63b267ad929e24ff8a5b7b5119706839d37d489c2ea0f40e416a96a09f896e22',
+  '81fb13192f6c10a9c84106519ff6b0e0ba4a10e7dce6567d900544a60aa7b7d3',
   repeat('f', 64),
   'local_test_fixture',
   '2026-07-20T00:00:00Z',
@@ -57,7 +57,7 @@ INSERT INTO public.clinical_content_release_items (
   'algorithm:recommendation-engine',
   'algorithm',
   'recommendation-engine-v1',
-  '9806767be45a413be532e207b27781a4ca77b518f8be2b10a9cda6a77fb8b08f',
+  '03f84325faf8167934526c5d2360264133134ede07d82bb499a4722c7e2677d0',
   'approved',
   '2026-07-20T00:00:00Z',
   repeat('e', 64)
@@ -73,7 +73,7 @@ INSERT INTO private.clinical_content_activation (
 ) VALUES (
   true,
   'clinical-content-test-fixture-v1',
-  '63b267ad929e24ff8a5b7b5119706839d37d489c2ea0f40e416a96a09f896e22',
+  '81fb13192f6c10a9c84106519ff6b0e0ba4a10e7dce6567d900544a60aa7b7d3',
   repeat('f', 64),
   '2026-07-20T00:00:00Z',
   'local-test-seed-only'

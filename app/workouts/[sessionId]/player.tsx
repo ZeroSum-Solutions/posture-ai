@@ -178,7 +178,7 @@ export default function AuthedPlayer({
   sessionId: string
   snapshot: SessionSnapshot
   clientFirstName?: string | null
-  resume?: { index: number; items?: { slug: string; completed: boolean; skipped: boolean }[]; revision?: number; completed?: boolean } | null
+  resume?: { index: number; items?: { slug: string; completed: boolean; skipped: boolean }[]; revision?: number; completed?: boolean; elapsedMs?: number; rated?: boolean } | null
   backHref: string
 }) {
   const router = useRouter()

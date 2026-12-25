@@ -30,6 +30,7 @@ const testState = vi.hoisted(() => ({
   prototype: { value: false },
   assessmentStatus: { value: 'complete' },
   clientArchived: { value: false },
+  clientReadFails: { value: false },
 }))
 
 const assessmentId = '11111111-1111-4111-8111-111111111111'
@@ -92,6 +93,8 @@ function serviceQuery(table: string): any {
     },
     maybeSingle: async () => table === 'assessments'
       ? { data: { ...assessment, status: testState.assessmentStatus.value }, error: null }
+      : table === 'clients' && testState.clientReadFails.value
+        ? { data: null, error: { message: 'connection reset' } }
       : table === 'clients'
         ? { data: testState.clientArchived.value && filtersArchived ? null : { id: assessment.client_id }, error: null }
         : { data: null, error: null },
@@ -179,6 +182,16 @@ describe('POST /api/workouts', () => {
     testState.prototype.value = false
     testState.assessmentStatus.value = 'complete'
     testState.clientArchived.value = false
+    testState.clientReadFails.value = false
+  })
+
+  test('reports a failed client lookup as a server error, not a missing assessment', async () => {
+    testState.clientReadFails.value = true
+
+    const response = await POST(request({ share: true }))
+
+    expect(response.status).toBe(500)
+    expect(testState.workoutInsert).not.toHaveBeenCalled()
   })
 
   test('denies share mint for an archived client without writing a session or token', async () => {

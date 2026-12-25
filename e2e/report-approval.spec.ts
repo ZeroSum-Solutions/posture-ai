@@ -55,6 +55,10 @@ test.describe('report approval gate', () => {
   }
 
   test('export is blocked until the practitioner approves', async ({ page }) => {
+    // The results screen draws the 3D body model through software WebGL on hosted
+    // runners. Resizing it can hold the page's main thread for over 10 s, which
+    // the default 30 s test and 5 s assertion budgets do not cover.
+    test.setTimeout(90_000)
     const assessmentId = await createCompleteAssessment(page)
 
     await page.goto(`/assessments/${assessmentId}`)
@@ -62,7 +66,7 @@ test.describe('report approval gate', () => {
     // "Report, share & compare" disclosure, collapsed by default; the pinned
     // action bar carries its own always-visible sign-off/PDF pair separately.
     await page.getByRole('button', { name: 'Report, share & compare' }).click()
-    await expect(page.getByTestId('review-dock')).toBeVisible()
+    await expect(page.getByTestId('review-dock')).toBeVisible({ timeout: 30_000 })
     await expect(page.getByRole('button', { name: 'Approve report' })).toBeVisible()
     // The pinned action bar's icon button ("Generate practitioner PDF") also
     // matches a case-insensitive substring search for "Practitioner PDF" —
@@ -93,7 +97,7 @@ test.describe('report approval gate', () => {
 
     await page.reload()
     await page.getByRole('button', { name: 'Report, share & compare' }).click()
-    await expect(page.getByRole('button', { name: 'Practitioner PDF', exact: true })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Practitioner PDF', exact: true })).toBeEnabled({ timeout: 30_000 })
     await expect(page.getByRole('button', { name: 'Client report' })).toBeEnabled()
 
     const after = await page.request.post('/api/reports', {
