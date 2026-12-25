@@ -1,8 +1,14 @@
 'use client'
 
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useImperativeHandle, useRef, type CSSProperties, type Ref } from 'react'
+
+export interface DebouncedSearchInputHandle {
+  /** Empties the field and drops any pending query, without emitting. */
+  reset: () => void
+}
 
 interface DebouncedSearchInputProps {
+  ref?: Ref<DebouncedSearchInputHandle>
   ariaLabel: string
   placeholder: string
   onQueryChange: (query: string) => void
@@ -22,6 +28,7 @@ interface DebouncedSearchInputProps {
  * every character. The parent receives only the settled query used for I/O.
  */
 export default function DebouncedSearchInput({
+  ref,
   ariaLabel,
   placeholder,
   onQueryChange,
@@ -39,6 +46,16 @@ export default function DebouncedSearchInput({
   const lastEmittedValue = useRef(initialValue)
   const requestWasInvalidated = useRef(false)
   const inputElement = useRef<HTMLInputElement>(null)
+
+  useImperativeHandle(ref, () => ({
+    reset() {
+      if (pendingTimer.current !== null) window.clearTimeout(pendingTimer.current)
+      pendingTimer.current = null
+      lastEmittedValue.current = ''
+      requestWasInvalidated.current = false
+      if (inputElement.current) inputElement.current.value = ''
+    },
+  }), [])
 
   useEffect(() => {
     latestCallback.current = onQueryChange
