@@ -46,4 +46,36 @@ describe('RouteAnnouncer', () => {
     expect(heading.getAttribute('tabindex')).toBe('-1')
     expect(document.activeElement).toBe(heading)
   })
+
+  function Late({ ready }: { ready: boolean }) {
+    return (
+      <>
+        <button type="button">Elsewhere</button>
+        <main id="main">{ready ? <h1>Late title</h1> : <p>Loading</p>}</main>
+        <RouteAnnouncer />
+      </>
+    )
+  }
+
+  it('moves focus to a heading that mounts after the route skeleton', async () => {
+    const { getByRole, rerender } = render(<Late ready={false} />)
+    pathname = '/clients'
+    rerender(<Late ready={false} />)
+    await flushFrame()
+    expect(document.activeElement).toBe(getByRole('main'))
+
+    await act(async () => { rerender(<Late ready />) })
+    expect(document.activeElement).toBe(getByRole('heading', { name: 'Late title' }))
+  })
+
+  it('leaves focus alone if the user moved on before the heading mounted', async () => {
+    const { getByRole, rerender } = render(<Late ready={false} />)
+    pathname = '/clients'
+    rerender(<Late ready={false} />)
+    await flushFrame()
+    getByRole('button', { name: 'Elsewhere' }).focus()
+
+    await act(async () => { rerender(<Late ready />) })
+    expect(document.activeElement).toBe(getByRole('button', { name: 'Elsewhere' }))
+  })
 })
