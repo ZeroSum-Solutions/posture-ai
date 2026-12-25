@@ -118,4 +118,16 @@ describe('POST /api/consent/respond governed remote consent', () => {
     expect(response.status).toBe(409)
     await expect(response.json()).resolves.toMatchObject({ code: 'superseded' })
   })
+
+  test('does not accept a link minted before the client was archived', async () => {
+    maybeSingle.mockResolvedValueOnce({
+      data: { ...governedToken, clients: { archived_at: '2026-07-21T00:00:00.000Z' } },
+      error: null,
+    })
+
+    const response = await POST(request())
+
+    expect(response.status).toBe(404)
+    expect(rpc).not.toHaveBeenCalled()
+  })
 })
