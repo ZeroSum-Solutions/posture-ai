@@ -1,5 +1,9 @@
 // @vitest-environment node
+import path from 'node:path'
 import React from 'react'
+// @ts-expect-error fontkit (react-pdf's own font engine) ships no types
+import { openSync } from 'fontkit'
+import { renderToBuffer } from '@react-pdf/renderer'
 import { describe, expect, it } from 'vitest'
 import { ENGINE_VERSION, type OverallGrade } from '@posture-ai/engine'
 import { getGradeDisplayBand } from '@/lib/scoring/grade-display'
@@ -206,5 +210,41 @@ describe('PostureReportPdf comparisons', () => {
     ]) {
       expect(text).not.toContain(clinicalHeading)
     }
+  })
+})
+
+const faces = ['Regular', 'Bold', 'Italic'].map(
+  (face) => openSync(path.join(process.cwd(), `lib/pdf/fonts/NotoSans-${face}.ttf`)) as { hasGlyphForCodePoint(code: number): boolean },
+)
+const missingGlyphs = (text: string) =>
+  [...text].filter((c) => c !== '\n' && !faces.every((face) => face.hasGlyphForCodePoint(c.codePointAt(0)!)))
+
+describe('PostureReportPdf glyph coverage', () => {
+  it('embeds a font with a glyph for every character, including non-WinAnsi names', async () => {
+    const props = {
+      assessment: { ...assessment, clients: { first_name: 'Łukasz', last_name: 'Żółć' } },
+      findings: [{
+        ...findings[0]!,
+        comparison: compareSeverityPercentages({
+          current: 40,
+          prior: 45,
+          currentEngineVersion: ENGINE_VERSION,
+          priorEngineVersion: ENGINE_VERSION,
+          currentAssessedAt: '2026-07-19',
+          priorAssessedAt: '2026-06-19',
+        }),
+      }],
+      hasDelta: true,
+      legalNotice,
+    }
+    const text = renderedText(PostureReportPdf(props))
+
+    expect(text).toContain('\u22125.0 percentage points')
+    expect(missingGlyphs(text)).toEqual([])
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const pdf = Buffer.from(await renderToBuffer(<PostureReportPdf {...props} /> as any)).toString('latin1')
+    expect(pdf).toContain('NotoSans')
+    expect(pdf).not.toContain('Helvetica')
   })
 })

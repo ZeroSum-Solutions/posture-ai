@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useRef, useTransition, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
@@ -40,6 +40,8 @@ export default function AssistantPanel({
   const router = useRouter()
   const composerRef = useRef<HTMLTextAreaElement>(null)
   const latestRef = useRef<HTMLDivElement>(null)
+  const followed = useRef(false)
+  const [leaving, startLeaving] = useTransition()
   const screen = screenContext(pathname)
   const disabled = failure === 'disabled'
   const lastExchange = exchanges[exchanges.length - 1]
@@ -65,14 +67,24 @@ export default function AssistantPanel({
     onSend(draft)
   }
 
+  // Closing the Sheet pops its history entry, which would cancel a navigation
+  // still in flight. So close only once the target screen has taken over.
+  useEffect(() => {
+    if (leaving || !followed.current) return
+    followed.current = false
+    onOpenChange(false)
+  }, [leaving, onOpenChange])
+
   // The open Sheet owns the newest history entry. Replacing it with the target
   // keeps one Back press between the target and this screen.
   function follow(event: MouseEvent, href: string) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    onOpenChange(false)
-    if (window.history.state?.uiSheet) router.replace(href)
-    else router.push(href)
+    followed.current = true
+    startLeaving(() => {
+      if (window.history.state?.uiSheet) router.replace(href)
+      else router.push(href)
+    })
   }
 
   return (

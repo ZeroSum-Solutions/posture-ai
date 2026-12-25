@@ -63,6 +63,8 @@ export default function SettingsPage() {
   const [baaStatus, setBaaStatus] = useState<'not_required' | 'pending' | 'signed'>('not_required')
   const [baaSignedAt, setBaaSignedAt] = useState('')
   const [orgSaving, setOrgSaving] = useState(false)
+  // Saving before a successful load would overwrite stored values with defaults.
+  const [orgLoaded, setOrgLoaded] = useState(false)
   const [openSheet, setOpenSheet] = useState<SheetKey>(null)
   const [hapticsEnabled, setHapticsEnabled] = useState(readHapticsEnabled)
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false)
@@ -104,6 +106,7 @@ export default function SettingsPage() {
       })
       .then(j => {
         const org = j?.organization
+        setOrgLoaded(true)
         if (!org) return
         setOrgName(org.name || '')
         setIsCoveredEntity(!!org.is_covered_entity)
@@ -196,6 +199,7 @@ export default function SettingsPage() {
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault()
+    if (!practitioner) return
     setSaving(true)
     try {
       const res = await fetch('/api/settings', {
@@ -219,6 +223,7 @@ export default function SettingsPage() {
 
   async function handleSaveOrg(e: React.FormEvent) {
     e.preventDefault()
+    if (!orgLoaded) return
     setOrgSaving(true)
     try {
       const payload = {
@@ -470,7 +475,15 @@ export default function SettingsPage() {
         title="Practice info"
         detents={['medium', 'large']}
         footer={
-          <Button type="submit" form="practice-info-form" variant="primary" size="lg" block loading={saving}>
+          <Button
+            type="submit"
+            form="practice-info-form"
+            variant="primary"
+            size="lg"
+            block
+            loading={saving}
+            disabledReason={practitioner ? undefined : 'Practice info has not loaded yet.'}
+          >
             Save changes
           </Button>
         }
@@ -577,7 +590,12 @@ export default function SettingsPage() {
               </Banner>
             )}
 
-            <Button type="submit" variant="primary" loading={orgSaving}>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={orgSaving}
+              disabledReason={orgLoaded ? undefined : 'Organization settings have not loaded yet.'}
+            >
               Save organization
             </Button>
             <p className="t-footnote" style={{ color: 'var(--text-3)' }}>

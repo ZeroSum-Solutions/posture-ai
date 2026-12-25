@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, test, expect, vi, beforeEach } from 'vitest'
+import { POSE_FAILED_MESSAGE } from './pose-readiness'
 
 const singlePoseResult = () => ({
   landmarks: [[{ x: 0.5, y: 0.5, z: 0, visibility: 0.9 }]],
@@ -163,7 +164,7 @@ describe('detectPose result caching', () => {
     expect(detector.imageReadiness()).toMatchObject({
       phase: 'failed',
       backend: 'image',
-      message: 'Pose detection timed out.',
+      message: POSE_FAILED_MESSAGE,
     })
     expect(closeSpy).toHaveBeenCalledTimes(1)
 
@@ -183,7 +184,7 @@ describe('detectPose result caching', () => {
     expect(detector.imageReadiness()).toMatchObject({
       phase: 'failed',
       delegate: 'gpu',
-      message: 'Pose detection timed out.',
+      message: POSE_FAILED_MESSAGE,
     })
     expect(closeSpy).toHaveBeenCalledTimes(1)
   })

@@ -8,15 +8,19 @@ export default function NewClientPageClient({ operationMode, returnTo = 'clients
   const router = useRouter()
 
   async function handleCreate(payload: ClientPayload) {
+    // Network and parser errors are runtime text, never shown to the practitioner.
+    const retry = 'Failed to create client. Check your connection and try again.'
     const res = await fetch('/api/clients', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // The server derives practitioner_id from the session, records the subject
       // consent from the signer fields, and stamps consent_recorded_at itself.
       body: JSON.stringify(payload),
-    })
-    const json = await res.json()
+    }).catch(() => null)
+    const json = await res?.json().catch(() => null)
+    if (!res || !json) throw new Error(retry)
     if (!res.ok) throw new Error(json.error || 'Failed to create client.')
+    if (!json.client?.id) throw new Error(retry)
     router.push(returnTo === 'capture' ? `/assessments/new?client_id=${encodeURIComponent(json.client.id)}` : `/clients/${encodeURIComponent(json.client.id)}`)
   }
 

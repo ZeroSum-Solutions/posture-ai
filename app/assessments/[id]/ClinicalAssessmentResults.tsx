@@ -1106,6 +1106,7 @@ export default function ClinicalAssessmentResults({
             loading={launching}
             disabledReason={sessionPreview === null ? 'No guided session is available for this screening' : undefined}
             haptic={false}
+            className={styles.launchSession}
           >
             Launch session
           </Button>

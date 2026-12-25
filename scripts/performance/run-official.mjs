@@ -2,6 +2,7 @@
 
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, openSync, rmSync, writeFileSync } from 'node:fs'
+import { connect } from 'node:net'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -26,6 +27,24 @@ function run(command, args, environment) {
     cwd: ROOT,
     env: environment,
     stdio: 'inherit',
+  })
+}
+
+// waitForServer accepts any HTTP answer, so a process already on the app port
+// would be measured (and sent the seeded credentials) in place of this build.
+// Only a refused connection counts as free.
+export function assertPortFree(origin) {
+  const { hostname, port } = new URL(origin)
+  return new Promise((resolvePromise, reject) => {
+    const socket = connect({ host: hostname, port: Number(port) })
+    socket.once('connect', () => {
+      socket.destroy()
+      reject(new Error(`${origin} is already in use; stop that process before measuring performance`))
+    })
+    socket.once('error', error => {
+      if (error.code === 'ECONNREFUSED') resolvePromise()
+      else reject(error)
+    })
   })
 }
 
@@ -63,6 +82,7 @@ function exactCommit() {
 
 export async function runPerformance({ official }) {
   if (official && process.env.GITHUB_ACTIONS !== 'true') throw new Error('Official performance evidence can run only in GitHub Actions')
+  await assertPortFree(APP_ORIGIN)
   const supabase = parseSupabaseEnvironment(execFileSync(
     'npx',
     ['supabase', 'status', '-o', 'env'],
@@ -98,7 +118,10 @@ export async function runPerformance({ official }) {
   run('npx', ['vite-node', '--config', 'vitest.config.ts', 'scripts/performance/seed.ts'], environment)
 
   const log = openSync(resolve(RESULTS, 'next-server.log'), 'a')
-  const server = spawn('npx', ['next', 'start', '-p', '3100'], {
+  // Checked again because the build and seed take minutes. Binding loopback makes
+  // a later clash fail with EADDRINUSE; a wildcard bind can succeed beside it.
+  await assertPortFree(APP_ORIGIN)
+  const server = spawn('npx', ['next', 'start', '-H', '127.0.0.1', '-p', '3100'], {
     cwd: ROOT,
     env: environment,
     stdio: ['ignore', log, log],

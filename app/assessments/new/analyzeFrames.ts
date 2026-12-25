@@ -4,6 +4,7 @@ import type { PoseInputProvenance } from '@/lib/pose/detect'
 import type { Captures, CaptureSlotKey, ViewKey } from './types'
 import { SLOT_LABEL } from './types'
 import { buildFramePlan, stampFrame, toScoringFrame } from './framePlan'
+import { UserFacingError } from './userFacingError'
 
 export interface AnalysisProgress {
   completed: number
@@ -66,7 +67,7 @@ export async function analyzeCaptureFrames(input: {
         )
         const quality = input.assessFrameQuality(detected, item.view)
         if (quality.status === 'no_person' || quality.status === 'multiple_people') {
-          throw new Error(`${SLOT_LABEL[item.slot]} must show exactly one person. Retake that view.`)
+          throw new UserFacingError(`${SLOT_LABEL[item.slot]} must show exactly one person. Retake that view.`)
         }
         frames.push(stampFrame(detected, item.profileSide, item.roll))
         reportProgress()
@@ -81,7 +82,7 @@ export async function analyzeCaptureFrames(input: {
       )
       const quality = input.assessFrameQuality(detected, item.view)
       if (quality.status === 'no_person' || quality.status === 'multiple_people') {
-        throw new Error(`${SLOT_LABEL[item.slot]} must show exactly one person. Retake that view.`)
+        throw new UserFacingError(`${SLOT_LABEL[item.slot]} must show exactly one person. Retake that view.`)
       }
       frames.push(stampFrame(detected, item.profileSide, item.roll))
       reportProgress()

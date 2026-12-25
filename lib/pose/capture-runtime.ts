@@ -2,7 +2,7 @@ import type { ViewLabel } from '@posture-ai/engine/types'
 import type { DetectedPoseFrame, PoseInputProvenance } from './detect'
 import { recordLiveTelemetry } from './live-telemetry'
 import {
-  readinessMessage,
+  POSE_FAILED_MESSAGE, readinessMessage,
   type PoseBackendStartResult,
   type PoseReadiness,
   type PoseReadinessListener,
@@ -200,7 +200,8 @@ export function createCaptureRuntime({ live, image }: RuntimeDeps): CaptureRunti
       if (!result.ok) {
         await image.close()
         state = 'closed'
-        publishReadiness(readinessMessage('failed', 'image', null, result.message))
+        console.error('[pose] image backend failed:', result.code, result.message)
+        publishReadiness(readinessMessage('failed', 'image', null, POSE_FAILED_MESSAGE))
         throw new Error(result.message)
       }
       state = 'review-image'
@@ -221,7 +222,8 @@ export function createCaptureRuntime({ live, image }: RuntimeDeps): CaptureRunti
       liveRetryRequired = true
       await live.close()
       state = 'closed'
-      publishReadiness(readinessMessage('failed', 'live', null, result.message))
+      console.error('[pose] live backend failed:', result.code, result.message)
+      publishReadiness(readinessMessage('failed', 'live', null, POSE_FAILED_MESSAGE))
       return
     }
     state = 'live-video'

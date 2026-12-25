@@ -163,6 +163,52 @@ describe('decideStrengthProgression', () => {
     })).toThrow(ProgressionInputValidationError)
   })
 
+  it.each([
+    ['bodyweight_external', 'bodyweight', '0',
+      { kind: 'bodyweight_external', equipmentId: 'station-a', unit: 'kg', externalLoads: ['0', '5'] },
+      'synthetic-bodyweight-rep-only.v1'],
+    ['machine_assistance', 'assistance', '20',
+      { kind: 'assistance_machine', equipmentId: 'station-a', unit: 'kg', assistanceLoads: ['10', '20', '30'] },
+      'synthetic-assistance-rep-only.v1'],
+  ] as const)('reviews a %s exposure after the inclusive 14-day return gap', (basis, _name, value, inventory, policyId) => {
+    const policy = { policyId, policyVersion: '1' }
+    const load = { equipmentId: 'station-a', basis, quantity: createLoadQuantity({ value, unit: 'kg' }) }
+    const input: StrengthProgressionInputV1 = {
+      ...baseInput(),
+      prescription: {
+        ...baseInput().prescription,
+        prescribedLoad: load, equipmentId: 'station-a', loadBasis: basis,
+        bodyweightAssistancePolicy: policy,
+      },
+      equipmentInventory: inventory as unknown as StrengthProgressionInputV1['equipmentInventory'],
+    }
+    const logged = (completedAt: string) => {
+      const value = exposure('gap-log-r1', completedAt, [8, 8, 7], [2, 2, 2])
+      value.acceptedPrescription.load = load
+      value.comparator = {
+        ...value.comparator, equipmentId: 'station-a', loadBasis: basis, bodyweightAssistancePolicy: policy,
+      }
+      value.sets = value.sets.map(set => ({ ...set, load }))
+      return value
+    }
+
+    expect(decideStrengthProgression({ ...input, exposures: [logged('2026-08-25T18:00:00.000Z')] }))
+      .toMatchObject({ kind: 'hold', reasonCodes: ['valid_state_hold'] })
+    expect(decideStrengthProgression({ ...input, exposures: [logged('2026-08-24T18:00:00.000Z')] }))
+      .toMatchObject({
+        kind: 'review', reasonCodes: ['return_after_gap_review'],
+        sourceExposureRevisionIds: ['gap-log-r1'],
+      })
+    // Effort answers rank above the gap, as on the generic path, so the
+    // dedicated engine can still ask for a recalibration.
+    for (const rir of ['6_plus', 'unknown'] as const) {
+      const old = logged('2026-08-01T18:00:00.000Z')
+      old.sets[0].actualRir = rir
+      expect(decideStrengthProgression({ ...input, exposures: [old] }))
+        .toMatchObject({ kind: 'hold', reasonCodes: ['valid_state_hold'] })
+    }
+  })
+
   it('permits same-run synthetic evidence and rejects live or cross-run contamination', () => {
     const context = {
       kind: 'synthetic_simulation' as const,

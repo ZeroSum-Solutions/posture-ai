@@ -15,3 +15,17 @@ it('returns a newly created client to the capture flow with selection preserved'
   fireEvent.click(screen.getByRole('button', { name: 'Create Client' }))
   await waitFor(() => expect(push).toHaveBeenCalledWith('/assessments/new?client_id=client-3'))
 })
+
+it.each([
+  ['the network is down', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ['the response is not JSON', () => Promise.resolve(new Response('<html>', { status: 502 }))],
+  ['a success response has no client', () => Promise.resolve(Response.json({}, { status: 201 }))],
+])('shows plain retry copy when %s (QA-031)', async (_label, respond) => {
+  vi.stubGlobal('fetch', vi.fn(respond))
+  render(<NewClientPageClient operationMode="prototype" />)
+  fireEvent.change(screen.getByLabelText(/First Name/), { target: { value: 'Taylor' } })
+  fireEvent.change(screen.getByLabelText(/Last Name/), { target: { value: 'Jones' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create Client' }))
+  expect((await screen.findByRole('alert')).textContent).toBe('Failed to create client. Check your connection and try again.')
+  expect(push).not.toHaveBeenCalled()
+})

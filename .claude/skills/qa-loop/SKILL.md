@@ -37,10 +37,11 @@ survives context resets and can be resumed by any session.
 4. **Screening vocabulary** applies to every string a fix introduces
    (no diagnos*/treat*/cure*/patient*/prescri* — the vocabulary-lint test
    enforces this; run it after any content change).
-5. Fixes go on a feature branch with tests green, then a pull request. Never
-   commit to `main` directly. Do not deploy from this loop: a merge or push is not
-   a deployment. Release is the owner-run exact-revision promotion in
-   `docs/RUNBOOK.md`; say in the pass report that fixes are not yet deployed.
+5. Fixes land via the normal flow: feature branch → tests green → `~/bin/zs-land`.
+   Never commit to `main` directly. Do not deploy mid-loop. A landed fix reaches
+   production only through the exact-revision release in `docs/RUNBOOK.md`
+   (pushes to `main` are not authoritative); release after the verdict and record
+   the deployment ID and SHA in the pass report.
 
 ## State files (all under `docs/qa/`)
 
