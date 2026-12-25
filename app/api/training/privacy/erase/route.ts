@@ -32,7 +32,15 @@ export async function POST(request: Request) {
   })
   if (error) {
     if (error.code === '42501') return trainingJson({ error: 'training_subject_erasure_forbidden' }, 403)
-    if (error.code === 'P0001') return trainingJson({ error: 'training_subject_not_found' }, 404)
+    if (error.code === 'P0001') {
+      // Checked only after the RPC, so an athlete's idempotent retry still
+      // reaches the receipt once their subject is gone.
+      const { data: actor } = await supabase.rpc('current_application_actor').maybeSingle()
+      if ((actor as { actor_kind?: string } | null)?.actor_kind === 'practitioner') {
+        return trainingJson({ error: 'training_subject_erasure_forbidden' }, 403)
+      }
+      return trainingJson({ error: 'training_subject_not_found' }, 404)
+    }
     return trainingJson({ error: 'training_subject_erasure_unavailable' }, 503)
   }
   const receipt = receiptSchema.safeParse(data)

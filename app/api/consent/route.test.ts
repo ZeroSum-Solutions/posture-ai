@@ -141,4 +141,13 @@ describe('POST /api/consent governed in-person consent', () => {
     expect(response.status).toBe(404)
     expect(mocks.getConsentStatus).not.toHaveBeenCalled()
   })
+
+  test('does not record new consent for an archived client', async () => {
+    mocks.archived.value = true
+
+    const response = await POST(request())
+
+    expect(response.status).toBe(404)
+    expect(mocks.rpc).not.toHaveBeenCalled()
+  })
 })

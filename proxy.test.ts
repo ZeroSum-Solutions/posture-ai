@@ -240,6 +240,20 @@ describe('proxy PR-04 admission boundary', () => {
     expect(response.cookies.get('sb-session')?.value).toBe('rotated')
   })
 
+  test('sends an accepted practitioner away from the onboarding agreement', async () => {
+    const response = await proxy(new NextRequest('http://localhost/onboarding'))
+    expect(response.headers.get('location')).toBe('http://localhost/dashboard')
+    expect(response.cookies.get('sb-session')?.value).toBe('rotated')
+  })
+
+  test('keeps onboarding open while acceptance is required or unverifiable', async () => {
+    legalOrder.mockResolvedValueOnce({ data: [], error: null })
+    expect((await proxy(new NextRequest('http://localhost/onboarding'))).status).toBe(200)
+
+    legalOrder.mockResolvedValueOnce({ data: null, error: { message: 'unavailable' } })
+    expect((await proxy(new NextRequest('http://localhost/onboarding?reason=legal_unavailable'))).status).toBe(200)
+  })
+
   test('requires active practitioner role after AAL2', async () => {
     maybeSingle.mockResolvedValueOnce({
       data: { actor_kind: 'practitioner', subject_id: null, access_status: 'revoked', role: 'practitioner', session_is_current: true, invitation_mode: null },
@@ -361,7 +375,9 @@ describe('proxy PR-04 admission boundary', () => {
 
       expect(response.status).toBe(200)
       expect(response.cookies.get('sb-session')?.value).toBe('rotated')
-      expect(legalOrder).not.toHaveBeenCalled()
+      // The page reads acceptance so an accepted practitioner can be redirected;
+      // the API route verifies for itself.
+      expect(legalOrder).toHaveBeenCalledTimes(path === '/onboarding' ? 1 : 0)
     },
   )
 
