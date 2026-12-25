@@ -35,6 +35,11 @@ export function run(label, command, args, { env = process.env, limitSeconds = 30
     const timer = setTimeout(() => {
       timedOut = true
       process.kill(-child.pid, 'SIGKILL')
+      // Playwright runs apt through sudo. Root's processes ignore the kill above
+      // and would keep the output pipes, and so this step, open.
+      if (process.env.CI) spawn('sudo', ['-n', 'kill', '-KILL', '--', `-${child.pid}`], { stdio: 'ignore' }).on('error', () => {})
+      child.stdout.destroy()
+      child.stderr.destroy()
     }, limitSeconds * 1000)
     child.stdout.on('data', (chunk) => chunks.push(chunk))
     child.stderr.on('data', (chunk) => chunks.push(chunk))
@@ -73,8 +78,11 @@ async function startSupabase() {
 }
 
 async function installBrowsers(browsers) {
+  // The runner image already has every library Chromium needs. Only WebKit has
+  // to go through apt, whose mirrors sometimes stall.
+  const system = browsers.includes('webkit') ? ['--with-deps'] : []
   const install = () => run(
-    'Install browsers', 'npx', ['playwright', 'install', '--with-deps', '--only-shell', ...browsers], { limitSeconds: 150 },
+    'Install browsers', 'npx', ['playwright', 'install', ...system, '--only-shell', ...browsers], { limitSeconds: 120 },
   )
   await install().catch(install)
 }
