@@ -8,8 +8,13 @@ const state = vi.hoisted(() => ({
   clientQueryCalls: [] as Array<{ method: string; args: unknown[] }>,
   drain: vi.fn(),
   logEvent: vi.fn(),
+  after: vi.fn(),
 }))
 
+vi.mock('next/server', async (importOriginal) => ({
+  ...await importOriginal<typeof import('next/server')>(),
+  after: state.after,
+}))
 vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -302,5 +307,42 @@ describe('PATCH /api/clients/[id] field validation (QA-024)', () => {
   ])('accepts %o', async (body) => {
     state.user = { id: '10000000-0000-4000-8000-000000000001' }
     expect((await patch(body)).status).toBe(200)
+  })
+})
+
+describe('DELETE /api/clients/[id] with slow storage (QA-037)', () => {
+  test('answers 202 pending and leaves the one drain running after the response', async () => {
+    vi.useFakeTimers()
+    try {
+      state.user = { id: '10000000-0000-4000-8000-000000000001' }
+      state.rpc.mockReset().mockResolvedValue({
+        data: { status: 'database_erased', receipt_id: '30000000-0000-4000-8000-000000000001', external_deletion_status: 'pending' },
+        error: null,
+      })
+      state.drain.mockReset().mockReturnValue(new Promise(() => {}))
+      state.after.mockReset()
+
+      let response: Response | undefined
+      void invoke({ reason_code: 'subject_request' }).then((value) => { response = value })
+      await vi.advanceTimersByTimeAsync(10_000)
+
+      expect(response?.status).toBe(202)
+      expect((await response!.json()).external_deletion_status).toBe('pending')
+      expect(state.drain).toHaveBeenCalledTimes(1)
+      expect(state.after).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('answers 202 pending when the drain rejects', async () => {
+    state.user = { id: '10000000-0000-4000-8000-000000000001' }
+    state.rpc.mockReset().mockResolvedValue({
+      data: { status: 'database_erased', receipt_id: '30000000-0000-4000-8000-000000000001', external_deletion_status: 'pending' },
+      error: null,
+    })
+    state.drain.mockReset().mockRejectedValue(new Error('storage down'))
+
+    expect((await invoke({ reason_code: 'subject_request' })).status).toBe(202)
   })
 })

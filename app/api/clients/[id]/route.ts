@@ -4,11 +4,13 @@ import { enforceRateLimit, enforceRateLimitStrict } from '@/lib/rate-limit'
 import { logEvent, hashResource, hashUser } from '@/lib/log'
 import { isIsoTimestamp, isJsonObject, isValidDateOfBirth, latestDateOfBirthOnServer } from '@/lib/clients/fields'
 import { drainStorageDeletionOutbox } from '@/lib/privacy/storageDeletion'
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 interface Params { id: string }
 const NO_STORE = { 'Cache-Control': 'private, no-store, max-age=0' }
+/** How long an erasure response waits for storage before reporting it pending. */
+const STORAGE_DRAIN_WAIT_MS = 4000
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<Params> }) {
   const { id } = await params
@@ -222,11 +224,20 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<Par
 
   let externalStatus = result.external_deletion_status ?? 'complete'
   if (externalStatus === 'pending' && result.receipt_id) {
-    const drained = await drainStorageDeletionOutbox(service, { receiptId: result.receipt_id })
+    // Never rejects, and never holds the receipt hostage to a stalled storage
+    // call: the outbox lease retries whatever this drain does not finish.
+    const drain = drainStorageDeletionOutbox(service, { receiptId: result.receipt_id }).catch(() => null)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const drained = await Promise.race([
+      drain,
+      new Promise<'timeout'>((resolve) => { timer = setTimeout(() => resolve('timeout'), STORAGE_DRAIN_WAIT_MS) }),
+    ])
+    clearTimeout(timer)
+    if (drained === 'timeout') after(drain)
     // The receipt is the authority. A replay may claim only the final due job
     // while earlier jobs are already complete, so comparing this drain's claim
     // count with the lifetime enqueue count would incorrectly remain pending.
-    externalStatus = drained.receiptStatus ?? 'pending'
+    externalStatus = drained === 'timeout' ? 'pending' : drained?.receiptStatus ?? 'pending'
   }
 
   logEvent({
