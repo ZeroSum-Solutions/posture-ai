@@ -1,5 +1,5 @@
 import type { MovementPatternV1 } from '../catalog/types'
-import type { ScheduledStrengthDay } from './schedule'
+import { expandLocalDates, type ScheduledStrengthDay } from './schedule'
 import type {
   IntermediateUndulatingTemplateV1,
   StrengthExposurePrescriptionV1,
@@ -17,6 +17,7 @@ export function movementOccurrenceIndex(
   movementPattern: MovementPatternV1,
   weekIndex: number,
   sessionIndex: number,
+  cycleStartLocalDate: string,
 ): number {
   if (!Number.isInteger(weekIndex) || weekIndex < 0
     || !Number.isInteger(sessionIndex) || sessionIndex < 0 || sessionIndex >= days.length) {
@@ -28,8 +29,12 @@ export function movementOccurrenceIndex(
   const occurrencesPerWeek = days.filter(day => (
     patternsForSession(day.sessionType).includes(movementPattern)
   )).length
-  const occurrencesBeforeSession = days.slice(0, sessionIndex).filter(day => (
-    patternsForSession(day.sessionType).includes(movementPattern)
+  // "Before" means by scheduled date. A midweek cycle start makes that differ
+  // from the Monday-first order of `days`.
+  const firstDate = (day: ScheduledStrengthDay) => expandLocalDates(cycleStartLocalDate, day.weekday, 1)[0]
+  const sessionDate = firstDate(days[sessionIndex])
+  const occurrencesBeforeSession = days.filter(day => (
+    patternsForSession(day.sessionType).includes(movementPattern) && firstDate(day) < sessionDate
   )).length
   return weekIndex * occurrencesPerWeek + occurrencesBeforeSession
 }

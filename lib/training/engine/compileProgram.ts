@@ -370,6 +370,7 @@ function exercisePrescription(
   weekIndex: number,
   sessionIndex: number,
   template: IntermediateUndulatingTemplateV1 | null,
+  cycleStartLocalDate: string,
 ): ExercisePrescription {
   const baseSeriesId = `strength-slot:${selection.exercise.movementPattern}`
   if (!template) {
@@ -387,6 +388,7 @@ function exercisePrescription(
     selection.exercise.movementPattern,
     weekIndex,
     sessionIndex,
+    cycleStartLocalDate,
   )
   const exposure = undulatingExposureForOccurrence(template, occurrenceIndex)
   return {
@@ -598,6 +600,7 @@ export function compileTrainingProgram(
         weekIndex,
         sessionIndex,
         strengthTemplate,
+        parsed.data.cycleStartLocalDate,
       )] as const
     }),
   )
