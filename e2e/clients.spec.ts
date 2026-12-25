@@ -45,7 +45,7 @@ test.describe('client list and search', () => {
 
     // The directory no longer gates on search. It previously mounted nothing
     // until the practitioner typed, and this test asserted that prompt plus a
-    // zero-row start; app/clients/page.tsx now loads the owned directory on
+    // zero-row start; app/clients/(list)/page.tsx now loads the owned directory on
     // mount and app/api/clients/route.ts returns it unfiltered for an empty
     // search. That gated pattern still exists, but on the /assessments/new
     // client picker, not here. Only the gating premise is dropped -- the

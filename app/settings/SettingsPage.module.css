@@ -2,16 +2,6 @@
    Practice info), then hairline rows on the canvas, the Haptics switch, and
    a quiet destructive Sign Out. No grey cards. */
 
-.toastWrap {
-  position: fixed;
-  top: calc(var(--sa-t, 0px) + var(--s-16));
-  right: var(--s-16);
-  left: var(--s-16);
-  z-index: var(--z-toast);
-  margin: 0 auto;
-  max-width: 398px;
-}
-
 .page {
   display: flex;
   flex-direction: column;

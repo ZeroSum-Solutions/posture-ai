@@ -13,9 +13,10 @@ export async function GET() {
     )
 
     // Probe a representative slice of the schema plus the exact RPC signatures
-    // used by current application paths. RPC probes use HEAD and an epoch snapshot,
-    // so PostgREST resolves the named arguments without returning or matching live
-    // application rows. The app no longer self-applies migrations —
+    // used by current application paths. RPC probes use GET (the functions are
+    // STABLE) and an epoch snapshot, so PostgREST resolves the named arguments
+    // without matching live application rows. Not HEAD: a HEAD 404 has no body,
+    // which postgrest-js reports as success. The app no longer self-applies migrations —
     // supabase/migrations is the sole source of truth — so a skipped migration must
     // surface as 'pending_migration' here rather than a misleading 'ready'.
     const probes = await Promise.all([
@@ -39,13 +40,13 @@ export async function GET() {
         p_after_id: '00000000-0000-0000-0000-000000000000',
         p_limit: 1,
         p_filter: 'all',
-      }, { head: true }),
+      }, { get: true }),
       supabase.rpc('owned_client_directory_summary', {
         p_snapshot_at: '1970-01-01T00:00:00.000Z',
-      }, { head: true }),
+      }, { get: true }),
       supabase.rpc('owned_client_longest_since_scan', {
         p_snapshot_at: '1970-01-01T00:00:00.000Z',
-      }, { head: true }),
+      }, { get: true }),
     ])
 
     // PostgreSQL and PostgREST surface missing schema through different codes:

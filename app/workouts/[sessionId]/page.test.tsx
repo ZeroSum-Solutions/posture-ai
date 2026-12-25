@@ -1,6 +1,11 @@
+// @vitest-environment jsdom
+import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ run: null as Record<string, unknown> | null }))
+const state = vi.hoisted(() => ({
+  run: null as Record<string, unknown> | null,
+  archivedAt: null as string | null,
+}))
 
 vi.mock('next/navigation', () => ({ notFound: vi.fn(), redirect: vi.fn() }))
 vi.mock('@/lib/supabase/server', () => ({
@@ -9,7 +14,7 @@ vi.mock('@/lib/supabase/server', () => ({
     from: (table: string) => {
       const data = table === 'workout_sessions'
         ? { id: 'session-1', assessment_id: 'assessment-1', client_id: 'client-1', program_snapshot: { items: [{ slug: 'a' }, { slug: 'b' }] } }
-        : table === 'session_runs' ? state.run : { first_name: 'Sam' }
+        : table === 'session_runs' ? state.run : { first_name: 'Sam', archived_at: state.archivedAt }
       const query = {
         select: () => query,
         eq: () => query,
@@ -37,7 +42,10 @@ const items = [
 const load = () => WorkoutSessionPage({ params: Promise.resolve({ sessionId: 'session-1' }) })
 
 describe('authenticated workout session entry', () => {
-  beforeEach(() => { state.run = null })
+  beforeEach(() => {
+    state.run = null
+    state.archivedAt = null
+  })
 
   test('reopens a completed run past the last exercise with its stored results and revision', async () => {
     state.run = { current_item_index: 2, items, status: 'completed', revision: 7 }
@@ -49,5 +57,13 @@ describe('authenticated workout session entry', () => {
     state.run = { current_item_index: 1, items, status: 'paused', revision: 3 }
 
     expect((await load()).props.resume).toEqual({ index: 1, items, revision: 3, completed: false })
+  })
+
+  test('does not open the player for an archived client (QA-023)', async () => {
+    state.archivedAt = '2026-12-01T00:00:00.000Z'
+
+    const { container } = render(await load())
+    expect(container.textContent).toContain('This client is archived.')
+    expect(container.querySelector('a')?.getAttribute('href')).toBe('/workouts')
   })
 })

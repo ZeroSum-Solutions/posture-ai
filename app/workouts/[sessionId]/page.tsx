@@ -57,7 +57,7 @@ export default async function WorkoutSessionPage({ params }: { params: Promise<{
   }
 
   const [{ data: client }, { data: run, error: runErr }] = await Promise.all([
-    supabase.from('clients').select('first_name').eq('id', session.client_id).maybeSingle(),
+    supabase.from('clients').select('first_name, archived_at').eq('id', session.client_id).maybeSingle(),
     supabase
       .from('session_runs')
       .select('current_item_index, items, status, revision')
@@ -66,6 +66,21 @@ export default async function WorkoutSessionPage({ params }: { params: Promise<{
       .limit(1)
       .maybeSingle(),
   ])
+  // An archived client's record is read-only: nothing new is recorded against it.
+  if (client?.archived_at) {
+    return (
+      <div className="app-screen app-screen-x" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-16)', paddingTop: 'calc(var(--sa-t) + 72px)' }}>
+        <p className="t-micro" style={{ margin: 0 }}>Saved workout</p>
+        <h1 className="t-display" style={{ margin: 0 }}>This client is archived.</h1>
+        <p className="t-body" style={{ margin: 0 }}>
+          Sessions for archived clients can&apos;t be played or updated. Past results stay in the client&apos;s record.
+        </p>
+        <Link className="a-quiet" href="/workouts" style={{ justifySelf: 'center' }}>
+          Back to workouts
+        </Link>
+      </div>
+    )
+  }
   // A failed run read silently drops resume state (player restarts from item 0);
   // surface it in logs rather than pretending there was no prior progress.
   if (runErr) console.error(`[workouts/${sessionId}] resume read failed:`, runErr.message)

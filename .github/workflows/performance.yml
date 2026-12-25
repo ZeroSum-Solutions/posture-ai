@@ -1,9 +1,11 @@
 name: Performance budgets
 
+# Nightly and on demand. The measurement takes 11 to 33 minutes and never
+# blocked a merge (#161). ci.yml still checks the budget contract on every PR.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
 
 concurrency:
   group: performance-${{ github.ref }}
@@ -12,7 +14,7 @@ concurrency:
 jobs:
   official-performance:
     name: Performance budgets (official)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # The frozen 150/300/1000 workload took ~43 minutes to reach browser
     # measurement on GitHub's runner. Keep the samples/budgets fixed and give
     # the orchestration enough room to finish camera and receipt validation.
