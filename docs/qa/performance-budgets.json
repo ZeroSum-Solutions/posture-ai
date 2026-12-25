@@ -385,7 +385,7 @@
       {
         "target_id": "clients_page_list",
         "surface": "/clients",
-        "source": "app/clients/(list)/page.tsx",
+        "source": "app/clients/page.tsx",
         "metric_ids": ["maximum_page_records", "maximum_response_bytes", "seeded_api_p95_milliseconds", "maximum_cursor_duplicates", "maximum_cursor_omissions"]
       },
       {
