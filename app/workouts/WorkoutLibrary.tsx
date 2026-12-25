@@ -219,6 +219,32 @@ export default function WorkoutLibrary({
     }
   }
 
+  async function revoke(workout: WorkoutLibraryItem) {
+    if (archiving.has(workout.id)) return
+    setError('')
+    setArchiving((current) => new Set(current).add(workout.id))
+    try {
+      const response = await fetch('/api/workouts/shares', {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ session_id: workout.id }),
+      })
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}))
+        throw new Error(body.error ?? 'Could not revoke this link.')
+      }
+      setLibrary((current) => current.filter((entry) => entry.id !== workout.id))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not revoke this link.')
+    } finally {
+      setArchiving((current) => {
+        const next = new Set(current)
+        next.delete(workout.id)
+        return next
+      })
+    }
+  }
+
   if (trainingSessionId) return (
     <div className={`app-screen ${styles.screen}`}>
       <TopBar title="Session" subtitle="Training program" back={{ href: '/workouts', label: 'Back to workouts' }} />
@@ -228,8 +254,10 @@ export default function WorkoutLibrary({
     </div>
   )
 
-  const attentionLibrary = library.filter((workout) => !workout.playable)
-  const readyLibrary = library.filter((workout) => workout.playable)
+  const revokeLibrary = library.filter((workout) => workout.revokeOnly)
+  const activeLibrary = library.filter((workout) => !workout.revokeOnly)
+  const attentionLibrary = activeLibrary.filter((workout) => !workout.playable)
+  const readyLibrary = activeLibrary.filter((workout) => workout.playable)
   const visibleReady = readyLibrary.slice(0, visibleCount)
   const hasMore = readyLibrary.length > visibleReady.length
   const visibleAttention = showAllAttention ? attentionLibrary : attentionLibrary.slice(0, ATTENTION_PREVIEW)
@@ -238,7 +266,7 @@ export default function WorkoutLibrary({
     <div className={`app-screen ${styles.screen} ${activeSeed && draft ? 'app-screen--bar' : ''}`}>
       <TopBar
         title="Workouts"
-        subtitle={library.length > 0 ? `${library.length} saved · ${readyLibrary.length} ready to play` : undefined}
+        subtitle={activeLibrary.length > 0 ? `${activeLibrary.length} saved · ${readyLibrary.length} ready to play` : undefined}
         actions={
           <IconButton
             icon="magnifer-linear"
@@ -372,6 +400,29 @@ export default function WorkoutLibrary({
                   {showAllAttention ? 'Show fewer' : `Show all ${attentionLibrary.length}`}
                 </Button>
               ) : null}
+            </div>
+          ) : null}
+          {revokeLibrary.length > 0 ? (
+            <div className={styles.attention}>
+              <div className={styles.attentionHead}>
+                <p className={styles.attentionLine}>
+                  <span className={styles.attentionCount}>{revokeLibrary.length}</span>
+                  <span>{revokeLibrary.length === 1 ? 'Share link still open for an archived client.' : 'Share links still open for archived clients.'}</span>
+                </p>
+              </div>
+              <ul className={styles.rows} aria-label="Archived client share links">
+                {revokeLibrary.map((workout, index) => (
+                  <li key={workout.id} className={styles.row} style={{ '--i': Math.min(index, 8) } as CSSProperties}>
+                    <div className={styles.rowText}>
+                      <span className={styles.rowTitle}>{workout.name}</span>
+                      <span className={styles.rowMeta}>{workout.clientName} · Archived</span>
+                    </div>
+                    <div className={styles.rowActions}>
+                      <Button variant="secondary" size="sm" aria-label={`Revoke link for ${workout.name}`} loading={archiving.has(workout.id)} onClick={() => void revoke(workout)}>Revoke link</Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
         </section>

@@ -16,6 +16,15 @@ export const dynamic = 'force-dynamic'
 
 function one<T>(value: T | T[] | null): T | null { return Array.isArray(value) ? value[0] ?? null : value }
 
+type ShareFields = { status: string | null; session_token_hash: string | null; revoked_at: string | null; expires_at: string | null }
+type EmbeddedClient = { first_name: string; last_name: string; deleted_at: string | null; archived_at?: string | null }
+
+// Same test as the GET in app/api/workouts/shares/route.ts.
+function hasLiveShare(row: ShareFields): boolean {
+  return Boolean(row.status === 'active' && row.session_token_hash && !row.revoked_at
+    && row.expires_at && Date.parse(row.expires_at) > Date.now())
+}
+
 function normalizeSnapshot(value: unknown): SessionSnapshot {
   if (value && typeof value === 'object') {
     const candidate = value as Partial<SessionSnapshot>
@@ -61,7 +70,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
   const [sessionsResult, assessmentResult, clientsResult, simulationClientsResult] = await Promise.all([
     service
       .from('workout_sessions')
-      .select('id, assessment_id, client_id, name, preferences, generation_source, program_snapshot, created_at, clients!inner(first_name, last_name, deleted_at), session_runs(status, items, completed_at)')
+      .select('id, assessment_id, client_id, name, preferences, generation_source, program_snapshot, created_at, status, session_token_hash, revoked_at, expires_at, clients!inner(first_name, last_name, deleted_at, archived_at), session_runs(status, items, completed_at)')
       .eq('practitioner_id', user.id)
       .is('archived_at', null)
       .order('created_at', { ascending: false })
@@ -69,7 +78,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
     assessmentId
       ? service
           .from('assessments')
-          .select('id, client_id, capability, practitioner_approved, clients!inner(first_name, last_name, deleted_at)')
+          .select('id, client_id, capability, practitioner_approved, clients!inner(first_name, last_name, deleted_at, archived_at)')
           .eq('id', assessmentId)
           .eq('practitioner_id', user.id)
           .eq('status', 'complete')
@@ -96,8 +105,11 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
   if (!simulationClassificationComplete) console.error('[workouts] strength client simulation classification failed')
 
   const library = ((sessionsResult.data ?? []) as unknown as Array<Record<string, unknown>>).flatMap((row): WorkoutLibraryItem[] => {
-    const client = one(row.clients as { first_name: string; last_name: string; deleted_at: string | null } | Array<{ first_name: string; last_name: string; deleted_at: string | null }> | null)
+    const client = one(row.clients as EmbeddedClient | EmbeddedClient[] | null)
     if (!client || client.deleted_at) return []
+    // An archived client's session stays listed only so its live link can be revoked.
+    const revokeOnly = Boolean(client.archived_at)
+    if (revokeOnly && !hasLiveShare(row as unknown as ShareFields)) return []
     const snapshot = normalizeSnapshot(row.program_snapshot)
     const parsedPreferences = workoutPreferencesSchema.safeParse(row.preferences)
     const preferences = parsedPreferences.success ? parsedPreferences.data : {
@@ -125,14 +137,15 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
         status: String(run.status ?? 'ready'),
         completedItems: runItems.filter((item) => item.completed).length,
       } : null,
+      ...(revokeOnly ? { revokeOnly: true } : {}),
     }]
   })
 
   const rawAssessment = assessmentResult.data as unknown as {
-    id: string; client_id: string; capability: string | null; practitioner_approved: boolean; clients: { first_name: string; last_name: string; deleted_at: string | null } | Array<{ first_name: string; last_name: string; deleted_at: string | null }> | null
+    id: string; client_id: string; capability: string | null; practitioner_approved: boolean; clients: EmbeddedClient | EmbeddedClient[] | null
   } | null
   const assessmentClient = rawAssessment ? one(rawAssessment.clients) : null
-  const seed: WorkoutBuilderSeed | null = rawAssessment && assessmentClient && !assessmentClient.deleted_at ? {
+  const seed: WorkoutBuilderSeed | null = rawAssessment && assessmentClient && !assessmentClient.deleted_at && !assessmentClient.archived_at ? {
     assessmentId: rawAssessment.id,
     clientId: rawAssessment.client_id,
     clientName: `${assessmentClient.first_name} ${assessmentClient.last_name}`.trim(),

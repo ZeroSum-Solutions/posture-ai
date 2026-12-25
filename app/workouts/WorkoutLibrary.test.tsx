@@ -138,3 +138,41 @@ describe('original workout library', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('archived client sessions', () => {
+  const archived: WorkoutLibraryItem = { ...item, revokeOnly: true }
+
+  test('offers only revoke, never play, copy or play again', () => {
+    for (const variant of [
+      archived,
+      { ...archived, playable: false },
+      { ...archived, run: { status: 'completed', completedItems: 1 } },
+    ]) {
+      render(<WorkoutLibrary initialLibrary={[variant]} />)
+      expect(screen.getByRole('button', { name: `Revoke link for ${item.name}` })).toBeTruthy()
+      expect(screen.queryByRole('link', { name: /Start workout|Resume/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: /Play again|Update|More actions/ })).toBeNull()
+      expect(screen.queryByText(/ready to play/)).toBeNull()
+      cleanup()
+    }
+  })
+
+  test('revokes the share and drops the row', async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ status: 'revoked' }), { status: 200 }))
+    vi.stubGlobal('fetch', fetcher)
+    render(<WorkoutLibrary initialLibrary={[archived]} />)
+    fireEvent.click(screen.getByRole('button', { name: `Revoke link for ${item.name}` }))
+    await waitFor(() => expect(screen.queryByText(item.name)).toBeNull())
+    expect(fetcher).toHaveBeenCalledWith('/api/workouts/shares', expect.objectContaining({
+      method: 'DELETE', body: JSON.stringify({ session_id: item.id }),
+    }))
+  })
+
+  test('keeps the row and reports a failed revoke', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Could not revoke share link.' }), { status: 500 })))
+    render(<WorkoutLibrary initialLibrary={[archived]} />)
+    fireEvent.click(screen.getByRole('button', { name: `Revoke link for ${item.name}` }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not revoke share link.')
+    expect(screen.getByText(item.name)).toBeTruthy()
+  })
+})
