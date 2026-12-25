@@ -14,6 +14,14 @@ describe('CI setup steps', () => {
       .rejects.toThrow('stopped at the 1s limit')
     expect(Date.now() - started).toBeLessThan(10_000)
   })
+
+  it('stops waiting when a process outside its reach still holds the output open', async () => {
+    // `set -m` puts the sleep in its own process group, like apt under sudo.
+    const started = Date.now()
+    await expect(run('Stalled apt', 'bash', ['-c', 'set -m; sleep 15 & wait'], { limitSeconds: 1 }))
+      .rejects.toThrow('stopped at the 1s limit')
+    expect(Date.now() - started).toBeLessThan(5_000)
+  }, 20_000)
 })
 
 describe('e2e shards', () => {
