@@ -6,12 +6,13 @@ import { clientSummaryMode } from '../reports/clientProgram'
 import type { ClientComparison } from '../reports/clientComparison'
 import {
   MEASUREMENT_TOLERANCE_COPY,
+  comparisonDeltaText,
   comparisonDecisionText,
   comparisonTone,
   type ComparisonStatus,
 } from '@/lib/comparison/policy'
 import { reportNoticeCaption, type ReportNotice } from './notice'
-import { pdfDeltaText } from './pdfText'
+import { PDF_FONT } from './fonts'
 
 // Dark palette (matches the app design tokens) with high-contrast text.
 // Solid hex throughout — react-pdf mis-renders rgba() border/background colors.
@@ -52,51 +53,51 @@ function comparisonColor(status: ComparisonStatus): string {
 }
 
 const s = StyleSheet.create({
-  page: { backgroundColor: C.bg, color: C.text, fontFamily: 'Helvetica', padding: 36, paddingBottom: 56, fontSize: 10, lineHeight: 1.45 },
+  page: { backgroundColor: C.bg, color: C.text, fontFamily: PDF_FONT, padding: 36, paddingBottom: 56, fontSize: 10, lineHeight: 1.45 },
   // header
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', borderBottomWidth: 1, borderBottomColor: C.border, paddingBottom: 12, marginBottom: 16 },
-  brand: { fontSize: 17, fontFamily: 'Helvetica-Bold', color: C.brand },
+  brand: { fontSize: 17, fontWeight: 'bold', color: C.brand, lineHeight: 1.2 },
   brandSub: { fontSize: 8.5, color: C.sub, letterSpacing: 1.5, marginTop: 2 },
   hRight: { alignItems: 'flex-end' },
-  clientName: { fontSize: 12, fontFamily: 'Helvetica-Bold', color: C.text },
+  clientName: { fontSize: 12, fontWeight: 'bold', color: C.text },
   meta: { fontSize: 8.5, color: C.sub, marginTop: 2 },
   // generic
-  sectionTitle: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: C.sub, textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 8, marginTop: 4 },
+  sectionTitle: { fontSize: 9, fontWeight: 'bold', color: C.sub, textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 8, marginTop: 4 },
   card: { backgroundColor: C.surface, borderRadius: 10, borderWidth: 1, borderColor: C.border, padding: 14, marginBottom: 10 },
   hero: { backgroundColor: C.surface, borderRadius: 10, borderLeftWidth: 3, borderLeftColor: C.brand, padding: 14, marginBottom: 18 },
   heroText: { fontSize: 10.5, color: C.text, lineHeight: 1.55 },
   positives: { fontSize: 9.5, color: C.green, marginTop: 8 },
   // "since last time" progress (client report, page 1)
   progress: { backgroundColor: C.surface, borderRadius: 10, borderLeftWidth: 3, borderLeftColor: C.green, padding: 14, marginBottom: 18 },
-  progressTitle: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: C.sub, textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 6 },
+  progressTitle: { fontSize: 9, fontWeight: 'bold', color: C.sub, textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 6 },
   progressOverall: { fontSize: 10.5, color: C.text, lineHeight: 1.5 },
   progressArea: { fontSize: 9.5, color: C.text, marginTop: 3 },
   // priority summary card
   pcard: { backgroundColor: C.surface, borderRadius: 10, borderWidth: 1, borderColor: C.border, padding: 14, marginBottom: 10, flexDirection: 'row' },
   numCircle: { width: 26, height: 26, borderRadius: 13, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  numText: { fontSize: 13, fontFamily: 'Helvetica-Bold', color: '#FFFFFF' },
+  numText: { fontSize: 13, fontWeight: 'bold', color: '#FFFFFF' },
   pTitleRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4, gap: 8 },
-  pTitle: { fontSize: 13, fontFamily: 'Helvetica-Bold', color: C.text },
+  pTitle: { fontSize: 13, fontWeight: 'bold', color: C.text },
   pill: { borderRadius: 9, paddingVertical: 2, paddingHorizontal: 7, fontSize: 8 },
   body: { fontSize: 9.5, color: C.text, marginBottom: 3 },
   muted: { fontSize: 9, color: C.sub, marginBottom: 2 },
   reassure: { fontSize: 9, color: C.faint, fontStyle: 'italic', marginTop: 3 },
   // plan
   principle: { fontSize: 10, color: C.text, backgroundColor: C.surface2, borderRadius: 8, padding: 10, marginBottom: 12 },
-  principleBold: { fontFamily: 'Helvetica-Bold', color: C.brand },
+  principleBold: { fontWeight: 'bold', color: C.brand },
   table: { borderWidth: 1, borderColor: C.border, borderRadius: 8, marginBottom: 10, overflow: 'hidden' },
   trHead: { flexDirection: 'row', backgroundColor: C.surface2, paddingVertical: 6, paddingHorizontal: 8 },
   tr: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.border, paddingVertical: 7, paddingHorizontal: 8, alignItems: 'center' },
   thStep: { width: '46%' },
   thWk: { width: '18%', textAlign: 'center' },
-  thLabel: { fontSize: 8, color: C.sub, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', letterSpacing: 0.5 },
-  stepTag: { fontSize: 7.5, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 },
-  exName: { fontSize: 9.5, color: C.text, fontFamily: 'Helvetica-Bold' },
+  thLabel: { fontSize: 8, color: C.sub, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 0.5 },
+  stepTag: { fontSize: 7.5, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 },
+  exName: { fontSize: 9.5, color: C.text, fontWeight: 'bold' },
   exFreq: { fontSize: 7.5, color: C.faint, marginTop: 1 },
   doseCell: { width: '18%', textAlign: 'center', fontSize: 9, color: C.text },
   doseMuted: { width: '18%', textAlign: 'center', fontSize: 9, color: C.faint },
   betterRow: { flexDirection: 'row', marginTop: 2, marginBottom: 4 },
-  betterLabel: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: C.green, marginRight: 4 },
+  betterLabel: { fontSize: 9, fontWeight: 'bold', color: C.green, marginRight: 4 },
   betterText: { fontSize: 9, color: C.sub, flex: 1 },
   offramp: { fontSize: 8.5, color: C.faint, marginTop: 2 },
   // final page
@@ -129,7 +130,7 @@ function Footer({ legalNotice }: { legalNotice: ReportNotice }) {
   return (
     <View style={s.footer} fixed>
       {legalNotice.kind !== 'prototype_notice' && legalNotice.isFixture ? (
-        <Text style={[s.footerText, { color: C.amber, fontFamily: 'Helvetica-Bold' }]}>NON-PRODUCTION LEGAL FIXTURE — TEST USE ONLY</Text>
+        <Text style={[s.footerText, { color: C.amber, fontWeight: 'bold' }]}>NON-PRODUCTION LEGAL FIXTURE — TEST USE ONLY</Text>
       ) : null}
       <Text style={s.footerText}>{legalNotice.text}</Text>
       <Text style={s.footerText}>{reportNoticeCaption(legalNotice)}</Text>
@@ -223,9 +224,9 @@ export function ClientReport({ clientName, practitioner, dateStr, report, compar
                 <Text style={s.progressOverall}>
                   <Text style={{ color: C.sub }}>Compared with {comparison.priorDateStr}: </Text>
                   Recorded grades (reference only): prior {comparison.priorGrade}; current {comparison.currentGrade}.{' '}
-                  <Text style={{ color: comparisonColor(comparison.overall.status), fontFamily: 'Helvetica-Bold' }}>
+                  <Text style={{ color: comparisonColor(comparison.overall.status), fontWeight: 'bold' }}>
                     {comparisonDecisionText(comparison.overall, 'overall')}
-                    {pdfDeltaText(comparison.overall) ? ` · ${pdfDeltaText(comparison.overall)}` : ''}
+                    {comparisonDeltaText(comparison.overall) ? ` · ${comparisonDeltaText(comparison.overall)}` : ''}
                   </Text>.
                 </Text>
                 <Text style={{ fontSize: 7.5, color: C.faint, marginTop: 4 }}>{MEASUREMENT_TOLERANCE_COPY}</Text>
@@ -236,9 +237,9 @@ export function ClientReport({ clientName, practitioner, dateStr, report, compar
               if (!dir) return null
               return (
                 <Text style={s.progressArea} key={p.primaryKey}>
-                  • {p.label}: <Text style={{ color: comparisonColor(dir.status), fontFamily: 'Helvetica-Bold' }}>
+                  • {p.label}: <Text style={{ color: comparisonColor(dir.status), fontWeight: 'bold' }}>
                     {comparisonDecisionText(dir, 'finding')}
-                    {pdfDeltaText(dir) ? ` · ${pdfDeltaText(dir)}` : ''}
+                    {comparisonDeltaText(dir) ? ` · ${comparisonDeltaText(dir)}` : ''}
                   </Text>
                 </Text>
               )

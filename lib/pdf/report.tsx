@@ -13,12 +13,13 @@ import {
   ENGINE_VERSION_COMPARISON_COPY,
   MISSING_VALUE_COMPARISON_COPY,
   MEASUREMENT_TOLERANCE_COPY,
+  comparisonDeltaText,
   comparisonDecisionText,
   comparisonTone,
   type ComparisonDecision,
 } from '@/lib/comparison/policy'
 import { reportNoticeCaption, type ReportNotice } from './notice'
-import { pdfDeltaText } from './pdfText'
+import { PDF_FONT } from './fonts'
 
 const ZONE_COLORS: Record<string, string> = {
   maintain: '#5BD5AC',
@@ -39,7 +40,7 @@ const styles = StyleSheet.create({
   page: {
     backgroundColor: '#000000',
     color: '#FFFFFF',
-    fontFamily: 'Helvetica',
+    fontFamily: PDF_FONT,
     padding: 40,
     fontSize: 10,
   },
@@ -56,13 +57,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     color: '#0098F3',
-    fontFamily: 'Helvetica-Bold',
   },
   clientName: {
     fontSize: 13,
     fontWeight: 'bold',
     color: '#FFFFFF',
-    fontFamily: 'Helvetica-Bold',
   },
   sectionTitle: {
     fontSize: 9,
@@ -71,7 +70,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 10,
-    fontFamily: 'Helvetica-Bold',
   },
   gradeBox: {
     width: 80,
@@ -84,7 +82,7 @@ const styles = StyleSheet.create({
   },
   gradeLetter: {
     fontSize: 36,
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
   },
   overallPanel: {
     backgroundColor: '#060606',
@@ -109,7 +107,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 14,
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
   },
   findingCard: {
     backgroundColor: '#060606',
@@ -120,7 +118,7 @@ const styles = StyleSheet.create({
   },
   findingLabel: {
     fontSize: 10,
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
     color: '#FFFFFF',
     marginBottom: 3,
   },
@@ -136,7 +134,7 @@ const styles = StyleSheet.create({
   },
   zoneBadge: {
     fontSize: 7,
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 10,
@@ -163,7 +161,7 @@ const styles = StyleSheet.create({
     color: '#949494',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
   },
   muscleRow: {
     flexDirection: 'row',
@@ -179,7 +177,7 @@ const styles = StyleSheet.create({
     fontSize: 6,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
     marginBottom: 2,
   },
   muscleText: {
@@ -189,7 +187,7 @@ const styles = StyleSheet.create({
   },
   regionTitle: {
     fontSize: 9,
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
     color: '#0098F3',
     textTransform: 'uppercase',
     letterSpacing: 1,
@@ -202,7 +200,7 @@ const styles = StyleSheet.create({
   unreliableBadge: {
     fontSize: 7,
     color: '#949494',
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
   },
   footer: {
     position: 'absolute',
@@ -220,7 +218,7 @@ const styles = StyleSheet.create({
   },
   deltaValue: {
     fontSize: 8,
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
   },
   exerciseCard: {
     backgroundColor: 'rgba(0,152,243,0.06)',
@@ -232,7 +230,7 @@ const styles = StyleSheet.create({
   },
   exerciseName: {
     fontSize: 8,
-    fontFamily: 'Helvetica-Bold',
+    fontWeight: 'bold',
     color: '#CCCCCC',
     marginBottom: 2,
   },
@@ -293,7 +291,7 @@ function Footer({ legalNotice }: { legalNotice: ReportNotice }) {
   return (
     <View style={styles.footer} fixed>
       {legalNotice.kind !== 'prototype_notice' && legalNotice.isFixture ? (
-        <Text style={[styles.footerText, { color: '#FF8918', fontFamily: 'Helvetica-Bold' }]}>NON-PRODUCTION LEGAL FIXTURE — TEST USE ONLY</Text>
+        <Text style={[styles.footerText, { color: '#FF8918', fontWeight: 'bold' }]}>NON-PRODUCTION LEGAL FIXTURE — TEST USE ONLY</Text>
       ) : null}
       <Text style={styles.footerText}>{legalNotice.text}</Text>
       <Text style={styles.footerText}>{reportNoticeCaption(legalNotice)}</Text>
@@ -341,7 +339,7 @@ function FindingCardPdf({ f, hasDelta }: { f: PdfFinding; hasDelta: boolean }) {
             </Text>
             <Text style={[styles.deltaValue, { color: comparisonColor }]}>
               {f.comparison ? comparisonDecisionText(f.comparison, 'finding') : MISSING_VALUE_COMPARISON_COPY}
-              {f.comparison && pdfDeltaText(f.comparison) ? ` · ${pdfDeltaText(f.comparison)}` : ''}
+              {f.comparison && comparisonDeltaText(f.comparison) ? ` · ${comparisonDeltaText(f.comparison)}` : ''}
             </Text>
           </View>
         )}
@@ -457,7 +455,7 @@ export function PostureReportPdf({ assessment, findings, exercises, practitioner
                   borderWidth: band.grade === grade ? 1 : 0, borderColor: gradeCol,
                   minWidth: 60,
                 }}>
-                  <Text style={{ fontSize: 14, fontFamily: 'Helvetica-Bold', color: band.hexColor }}>{band.grade}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: 'bold', color: band.hexColor }}>{band.grade}</Text>
                   <Text style={{ fontSize: 7, color: '#949494', marginTop: 2 }}>{band.description} ({band.range})</Text>
                 </View>
               ))}
@@ -486,7 +484,7 @@ export function PostureReportPdf({ assessment, findings, exercises, practitioner
 
         {/* Header */}
         <View style={[styles.header, { marginBottom: 10 }]}>
-          <Text style={{ fontSize: 13, fontFamily: 'Helvetica-Bold', color: '#FFFFFF' }}>Detailed Findings</Text>
+          <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#FFFFFF' }}>Detailed Findings</Text>
           <Text style={{ fontSize: 9, color: '#949494' }}>{clientName} — {dateStr}</Text>
         </View>
 
