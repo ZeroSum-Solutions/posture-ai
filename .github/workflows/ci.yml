@@ -80,6 +80,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
+      # Runners hand out outgoing ports from 32768-60999, which covers Supabase's
+      # 5432x ports; a connection already using 54322 stops the database starting.
+      - name: Reserve the local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
@@ -143,6 +147,10 @@ jobs:
       E2E_SUITE: ${{ matrix.suite }}
       CALIBRATION_CHECK: ${{ matrix.calibration }}
     steps:
+      # Runners hand out outgoing ports from 32768-60999, which covers Supabase's
+      # 5432x ports; a connection already using 54322 stops the database starting.
+      - name: Reserve the local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import AuthFrame from '@/components/AuthFrame'
+import { formValue } from '@/lib/auth/form-value'
 import { Banner } from '@/components/ui/Banner'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
@@ -10,8 +11,6 @@ import { TextField } from '@/components/ui/TextField'
 import { hardNavigate, safeNextPath } from '@/lib/auth/safe-next'
 
 export default function SignInPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -34,12 +33,14 @@ export default function SignInPage() {
     return () => window.clearTimeout(timer)
   }, [])
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const email = formValue(e.currentTarget, 'email').trim()
+    const password = formValue(e.currentTarget, 'password')
     setError(null)
     setLoading(true)
     const supabase = createSupabaseBrowserClient()
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
     setLoading(false)
     if (error) {
       setError(error.message)
@@ -62,8 +63,6 @@ export default function SignInPage() {
           id="email"
           label="Email"
           type="email"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
           required
           placeholder="you@example.com"
           autoComplete="email"
@@ -74,8 +73,6 @@ export default function SignInPage() {
           id="password"
           label="Password"
           type={showPassword ? 'text' : 'password'}
-          value={password}
-          onChange={e => setPassword(e.target.value)}
           required
           placeholder="Your password"
           autoComplete="current-password"
