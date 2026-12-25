@@ -1,4 +1,4 @@
-import { ListRowSkeleton, Skeleton } from '@/components/ui'
+import { ListRowSkeleton, Skeleton } from '@/components/ui/Skeleton'
 
 /**
  * Today's loading state mirrors the final layout (DESIGN.md › Loaders): the
