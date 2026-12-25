@@ -137,6 +137,10 @@ beforeEach(() => {
     let acknowledgedCount = 0
     while (offline.entries[0]) {
       const entry = offline.entries[0]
+      // Like the real outbox, a conflicted head blocks the queue without replaying.
+      if (entry.status === 'conflict') {
+        return { kind: 'conflict', acknowledgedCount, requestId: entry.envelope.requestId }
+      }
       const outcome = await replay(entry, new AbortController().signal)
       if (outcome.kind === 'acknowledged') {
         offline.entries.shift()
