@@ -70,19 +70,23 @@ export default async function WorkoutSessionPage({ params }: { params: Promise<{
   // surface it in logs rather than pretending there was no prior progress.
   if (runErr) console.error(`[workouts/${sessionId}] resume read failed:`, runErr.message)
 
-  const resume =
-    run && run.status !== 'completed'
-      ? {
-          index: (run.current_item_index as number) ?? 0,
-          items: (run.items as RunItem[]) ?? [],
-          revision: (run.revision as number) ?? 0,
-        }
-      : null
+  // A completed run reopens on its summary. Restarting it at item 0 would let
+  // blank results replace the finished record.
+  const snapshot = session.program_snapshot as SessionSnapshot
+  const completed = run?.status === 'completed'
+  const resume = run
+    ? {
+        index: completed ? snapshot.items.length : (run.current_item_index as number) ?? 0,
+        items: (run.items as RunItem[]) ?? [],
+        revision: (run.revision as number) ?? 0,
+        completed,
+      }
+    : null
 
   return (
     <AuthedPlayer
       sessionId={sessionId}
-      snapshot={session.program_snapshot as SessionSnapshot}
+      snapshot={snapshot}
       clientFirstName={client?.first_name ?? null}
       resume={resume}
       backHref={`/assessments/${session.assessment_id}`}

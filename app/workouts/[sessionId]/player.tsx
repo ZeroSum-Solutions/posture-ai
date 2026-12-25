@@ -178,10 +178,13 @@ export default function AuthedPlayer({
   sessionId: string
   snapshot: SessionSnapshot
   clientFirstName?: string | null
-  resume?: { index: number; items?: { slug: string; completed: boolean; skipped: boolean }[]; revision?: number } | null
+  resume?: { index: number; items?: { slug: string; completed: boolean; skipped: boolean }[]; revision?: number; completed?: boolean } | null
   backHref: string
 }) {
   const router = useRouter()
+  // A run that was already finished on load is read-only: no progress patches.
+  // Held from mount so a server refresh cannot stop saves mid-session.
+  const [alreadyCompleted] = useState(() => resume?.completed === true)
   const { enqueue: saveRun, retry, status: saveStatus, error: saveError } = useRunSaveQueue(
     sessionId,
     resume?.revision ?? 0,
@@ -213,7 +216,7 @@ export default function AuthedPlayer({
         clientFirstName={clientFirstName}
         allowNotes
         resume={resume}
-        saveRun={saveRun}
+        saveRun={alreadyCompleted ? undefined : saveRun}
         submitRating={submitRating}
         onExit={onExit}
       />
