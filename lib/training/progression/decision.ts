@@ -308,6 +308,23 @@ function allInRangeAtAcceptableEffort(
     && set.actualRir >= input.prescription.targetRir.min)
 }
 
+// The dedicated bodyweight and assistance engine sees no dates, so the return
+// gap is applied here. Everything else stays with that engine's own holds.
+function returnGapExposure(
+  input: StrengthProgressionInputV1,
+  now: number,
+): StrengthExposureV1 | null {
+  const latest = orderedExposures(input.exposures.filter(exposure => exposure.provenance.kind === 'in_app')).at(-1)
+  if (!latest
+    || (latest.sessionState !== 'completed' && latest.sessionState !== 'completed_with_omissions')
+    || latest.exerciseState !== 'completed'
+    || latest.syncState !== 'acknowledged'
+    || latest.completedAt === null
+    || workingSets(latest).some(set => set.symptom === 'adverse')
+    || !comparatorMatches(latest.comparator, input)) return null
+  return now - timestamp(latest.completedAt) >= 14 * DAY_MS ? latest : null
+}
+
 export function decideStrengthProgression(rawInput: unknown): StrengthProgressionDecisionV1 {
   const input = parseStrengthProgressionInputV1(rawInput)
   const now = timestamp(input.now)
@@ -317,6 +334,8 @@ export function decideStrengthProgression(rawInput: unknown): StrengthProgressio
     || input.prescription.loadBasis === 'machine_assistance') {
     // Persisted proposal routing must invoke the dedicated, registry-backed
     // policy engine for these bases. The generic percentage/load path stays inert.
+    const stale = returnGapExposure(input, now)
+    if (stale) return noChange(input, 'review', 'return_after_gap_review', [stale.sourceRevisionId])
     return noChange(input, 'hold', 'valid_state_hold')
   }
 
