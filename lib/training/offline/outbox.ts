@@ -72,6 +72,21 @@ async function fingerprint(value: unknown): Promise<string> {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
+// The server accepts a write only at its exact revision and then adds one. A
+// completion or an adverse report ends the session, so nothing may follow those.
+function revisionAfter({ envelope: { mutation } }: TrainingOfflineStoredEntry): number | null {
+  if (mutation.kind === 'session_completion' || mutation.actual.symptomState !== 'none') return null
+  return mutation.expectedRevision + 1
+}
+
+function rebaseScope({ envelope: { userId, subjectId, sessionId } }: TrainingOfflineStoredEntry) {
+  return { userId, subjectId, sessionId }
+}
+
+function revisionKey(entry: TrainingOfflineStoredEntry): string {
+  return JSON.stringify([rebaseScope(entry), entry.envelope.mutation.expectedRevision])
+}
+
 function immutableEntry(value: unknown): TrainingOfflineStoredEntry {
   const entry = TrainingOfflineStoredEntrySchema.parse(value)
   const freeze = (item: unknown): void => {
@@ -189,6 +204,8 @@ export function createTrainingOfflineOutbox(options: {
     const controller = new AbortController()
     activeDrain = controller
     let acknowledgedCount = 0
+    // Revisions this drain moved past, for changes queued before the page caught up.
+    const advanced = new Map<string, number>()
     try {
       while (!controller.signal.aborted) {
         if (await options.storage.readActiveUser() !== userId) {
@@ -199,6 +216,10 @@ export function createTrainingOfflineOutbox(options: {
         if (entry.status === 'conflict') {
           return { kind: 'conflict', acknowledgedCount, requestId: entry.envelope.requestId }
         }
+        const advancedTo = advanced.get(revisionKey(entry))
+        if (advancedTo !== undefined && await options.storage.rebasePending?.(
+          rebaseScope(entry), entry.envelope.mutation.expectedRevision, advancedTo,
+        )) continue
 
         let outcome: TrainingOfflineReplayOutcome
         try {
@@ -207,6 +228,13 @@ export function createTrainingOfflineOutbox(options: {
           return { kind: 'retry_later', acknowledgedCount, requestId: entry.envelope.requestId }
         }
         if (outcome.kind === 'acknowledged') {
+          // Rebase before removing: after an interruption the head replays
+          // idempotently and the rebase repeats harmlessly.
+          const nextRevision = revisionAfter(entry)
+          if (nextRevision !== null) {
+            advanced.set(revisionKey(entry), nextRevision)
+            await options.storage.rebasePending?.(rebaseScope(entry), entry.envelope.mutation.expectedRevision, nextRevision)
+          }
           await options.storage.remove(userId, entry.envelope.requestId)
           acknowledgedCount += 1
           const refreshedAt = now()
