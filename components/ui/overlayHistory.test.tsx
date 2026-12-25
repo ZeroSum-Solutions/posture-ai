@@ -5,8 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Dialog } from './Dialog'
 import { Sheet } from './Sheet'
 
-/** history traversal and the deferred clean-up pop are both asynchronous. */
-const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 30)) })
+/**
+ * history traversal and the deferred clean-up pop are chained timers. Several
+ * short hops keep the order under load, where one longer timer can win the race.
+ */
+const settle = () => act(async () => {
+  for (let hop = 0; hop < 10; hop += 1) await new Promise(resolve => setTimeout(resolve, 5))
+})
 const press = (name: string) => fireEvent.click(screen.getByText(name))
 const back = async () => { window.history.back(); await settle() }
 
