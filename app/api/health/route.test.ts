@@ -4,7 +4,7 @@ type ProbeResult = { error: { code?: string; message: string } | null }
 type RpcProbe = {
   name: string
   args: Record<string, unknown>
-  options: { head?: boolean } | undefined
+  options: { get?: boolean } | undefined
 }
 
 const probeResults: Record<string, ProbeResult> = {}
@@ -26,7 +26,7 @@ vi.mock('@supabase/supabase-js', () => ({
     rpc: async (
       name: string,
       args: Record<string, unknown>,
-      options?: { head?: boolean },
+      options?: { get?: boolean },
     ) => {
       observedRpcProbes.push({ name, args, options })
       return rpcProbeResults[name] ?? { error: null }
@@ -74,17 +74,17 @@ describe('GET /api/health schema readiness', () => {
           p_limit: 1,
           p_filter: 'all',
         },
-        options: { head: true },
+        options: { get: true },
       },
       {
         name: 'owned_client_directory_summary',
         args: { p_snapshot_at: '1970-01-01T00:00:00.000Z' },
-        options: { head: true },
+        options: { get: true },
       },
       {
         name: 'owned_client_longest_since_scan',
         args: { p_snapshot_at: '1970-01-01T00:00:00.000Z' },
-        options: { head: true },
+        options: { get: true },
       },
     ]))
     expect(await response.json()).toMatchObject({
