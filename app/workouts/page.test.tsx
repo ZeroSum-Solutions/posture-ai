@@ -85,7 +85,7 @@ describe('WorkoutsPage archived clients', () => {
       .toEqual([['live', true], ['current', false]])
     expect(JSON.stringify(props)).not.toMatch(/secret-hash|session_token_hash/)
     // The rows above are only real if the queries ask for these columns.
-    expect(selected.workout_sessions.split(/[\s,()]+/)).toEqual(expect.arrayContaining(['status', 'session_token_hash', 'revoked_at', 'expires_at']))
+    expect(selected.workout_sessions.replace(/[\w!]+\([^)]*\)/g, '').split(/[\s,]+/)).toEqual(expect.arrayContaining(['status', 'session_token_hash', 'revoked_at', 'expires_at']))
     expect(selected.workout_sessions).toMatch(/clients!inner\([^)]*\barchived_at\b/)
     expect(selected.assessments).toMatch(/clients!inner\([^)]*\barchived_at\b/)
   })
