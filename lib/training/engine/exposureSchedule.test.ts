@@ -39,7 +39,7 @@ describe('movement exposure scheduling', () => {
           || (day.sessionType === 'upper' && pattern === 'push')
           || (day.sessionType === 'lower' && pattern === 'knee_dominant')
         if (isPresent && actual.length < expected.length) {
-          actual.push(movementOccurrenceIndex(days, pattern, weekIndex, sessionIndex))
+          actual.push(movementOccurrenceIndex(days, pattern, weekIndex, sessionIndex, '2027-01-04'))
         }
       })
     }
@@ -48,12 +48,24 @@ describe('movement exposure scheduling', () => {
       .toEqual(expected.map(index => index % 2 === 0 ? 'heavy' : 'volume'))
   })
 
+  it('counts occurrences in scheduled date order from a midweek cycle start', () => {
+    const days: ScheduledStrengthDay[] = [
+      { weekday: 'monday', sessionType: 'full_body' },
+      { weekday: 'wednesday', sessionType: 'full_body' },
+      { weekday: 'friday', sessionType: 'full_body' },
+    ]
+    // 2027-01-06 is a Wednesday, so the order is Wednesday, Friday, Monday.
+    expect([0, 1].flatMap(week => [1, 2, 0].map(session => (
+      movementOccurrenceIndex(days, 'push', week, session, '2027-01-06')
+    )))).toEqual([0, 1, 2, 3, 4, 5])
+  })
+
   it('rejects positions that do not contain the movement', () => {
     const days: ScheduledStrengthDay[] = [
       { weekday: 'monday', sessionType: 'upper' },
       { weekday: 'tuesday', sessionType: 'lower' },
     ]
-    expect(() => movementOccurrenceIndex(days, 'hinge', 0, 0)).toThrow('Movement is not authored')
-    expect(() => movementOccurrenceIndex(days, 'push', -1, 0)).toThrow('Invalid movement occurrence')
+    expect(() => movementOccurrenceIndex(days, 'hinge', 0, 0, '2027-01-04')).toThrow('Movement is not authored')
+    expect(() => movementOccurrenceIndex(days, 'push', -1, 0, '2027-01-04')).toThrow('Invalid movement occurrence')
   })
 })
