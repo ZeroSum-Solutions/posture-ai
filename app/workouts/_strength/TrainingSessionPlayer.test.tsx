@@ -1012,4 +1012,50 @@ describe('TrainingSessionPlayer', () => {
     expect(offline.entries).toHaveLength(0)
     expect(screen.queryByText(/pending change on this device/i)).toBeNull()
   })
+
+  const otherSessionEntry: OfflineTestEntry = {
+    sequence: 0, fingerprint: 'b'.repeat(64), status: 'pending',
+    envelope: {
+      requestId: '46000000-0000-4000-8000-000000000090', sessionId: 'session-2',
+      mutation: { kind: 'set_actual', setId: 'set-9', expectedRevision: 1, actual: {} },
+    },
+  }
+  const otherSessionConflict = () => new TrainingRevisionConflict({
+    ...strengthProjection,
+    session: { ...strengthProjection.session, id: 'session-2' },
+    exerciseDisplay: { 'exercise-1': { label: 'Other session lift', textInstruction: 'Other.', mediaStatus: 'missing' } },
+  } as unknown as TrainingSessionProjection)
+
+  it('keeps the open session when a queued change from another session conflicts on load', async () => {
+    offline.entries.push(structuredClone(otherSessionEntry))
+    mocks.read.mockResolvedValue(strengthProjection)
+    mocks.saveSet.mockRejectedValue(otherSessionConflict())
+    render(<TrainingSessionPlayer sessionId="session-1" />)
+
+    await screen.findByText(/pending change conflicts with the server/i)
+
+    expect(screen.getByText('Goblet squat')).toBeTruthy()
+    expect(screen.queryByText('Other session lift')).toBeNull()
+  })
+
+  it.each([
+    ['newly conflicting', 'pending', otherSessionConflict()],
+    ['already conflicted', 'conflict', otherSessionConflict()],
+    ['rejected', 'pending', new TrainingMutationFailure('Other session change was rejected.', false, 'invalid_input', 422)],
+  ] as const)('reports this session save as pending behind a %s change from another session', async (_name, status, failure) => {
+    mocks.read.mockResolvedValue(strengthProjection)
+    mocks.saveSet.mockRejectedValue(failure)
+    render(<TrainingSessionPlayer sessionId="session-1" />)
+    await screen.findByText('Goblet squat')
+    await waitFor(() => expect(offline.drain).toHaveBeenCalledOnce())
+    offline.entries.push({ ...structuredClone(otherSessionEntry), status })
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save set' })[0])
+
+    expect(await screen.findByText('Save not confirmed. Check your connection and retry the same request.')).toBeTruthy()
+    expect(screen.getByText('Goblet squat')).toBeTruthy()
+    expect(screen.queryByText('Other session lift')).toBeNull()
+    expect(screen.queryByText('Other session change was rejected.')).toBeNull()
+    expect(offline.entries.some(entry => entry.envelope.sessionId === 'session-1')).toBe(true)
+  })
 })
