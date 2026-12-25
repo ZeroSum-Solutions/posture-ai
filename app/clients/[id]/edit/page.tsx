@@ -33,12 +33,15 @@ export default function EditClientPage() {
   }, [id, router])
 
   async function handleSave(payload: ClientPayload) {
+    // Network and parser errors are runtime text, never shown to the practitioner.
+    const retry = 'Failed to save changes. Check your connection and try again.'
     const res = await fetch(`/api/clients/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-    })
-    const json = await res.json()
+    }).catch(() => null)
+    const json = await res?.json().catch(() => null)
+    if (!res || !json) throw new Error(retry)
     if (!res.ok) throw new Error(json.error || 'Failed to save changes.')
     router.push(`/clients/${id}`)
     router.refresh()
