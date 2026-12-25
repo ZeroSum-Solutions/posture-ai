@@ -43,7 +43,7 @@ export default function AssistantPanel({
   const screen = screenContext(pathname)
   const disabled = failure === 'disabled'
   const lastExchange = exchanges[exchanges.length - 1]
-  const showSuggestions = !disabled && !sending && lastExchange?.pathname !== pathname
+  const showSuggestions = !disabled && !sending && !draft.trim() && lastExchange?.pathname !== pathname
 
   // Parent effects run after the Sheet's own, so this wins over its title focus.
   useEffect(() => {
