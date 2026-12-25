@@ -37,11 +37,14 @@ describe('WorkoutsPage training program composition', () => {
   })
 })
 
-function query(data: unknown) {
+const selected: Record<string, string> = {}
+
+function query(table: string, data: unknown) {
   const builder: Record<string, unknown> = {
     then: (resolve: (value: unknown) => unknown) => resolve({ data, error: null }),
   }
-  for (const method of ['select', 'eq', 'is', 'order', 'limit', 'maybeSingle']) builder[method] = () => builder
+  builder.select = (columns: string) => { selected[table] = columns; return builder }
+  for (const method of ['eq', 'is', 'order', 'limit', 'maybeSingle']) builder[method] = () => builder
   return builder
 }
 
@@ -59,7 +62,7 @@ describe('WorkoutsPage archived clients', () => {
       rpc: async () => ({ data: [], error: null }),
     } as never)
     vi.mocked(createSupabaseServiceClient).mockReturnValue({
-      from: (table: string) => query(table === 'workout_sessions' ? rows
+      from: (table: string) => query(table, table === 'workout_sessions' ? rows
         : table === 'assessments' ? { id: 'a', client_id: 'c', capability: 'standard', practitioner_approved: true, clients: archived }
           : []),
     } as never)
@@ -81,6 +84,10 @@ describe('WorkoutsPage archived clients', () => {
     expect((props.initialLibrary as Array<{ id: string; revokeOnly?: boolean }>).map((entry) => [entry.id, entry.revokeOnly ?? false]))
       .toEqual([['live', true], ['current', false]])
     expect(JSON.stringify(props)).not.toMatch(/secret-hash|session_token_hash/)
+    // The rows above are only real if the queries ask for these columns.
+    expect(selected.workout_sessions.split(/[\s,()]+/)).toEqual(expect.arrayContaining(['status', 'session_token_hash', 'revoked_at', 'expires_at']))
+    expect(selected.workout_sessions).toMatch(/clients!inner\([^)]*\barchived_at\b/)
+    expect(selected.assessments).toMatch(/clients!inner\([^)]*\barchived_at\b/)
   })
 
   it('does not seed the builder from an archived client assessment', async () => {
