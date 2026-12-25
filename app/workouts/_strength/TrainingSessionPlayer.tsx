@@ -462,7 +462,7 @@ export default function TrainingSessionPlayer({ sessionId }: { sessionId: string
   }, [sessionId])
 
   function conflict(cause: unknown) {
-    if (cause instanceof TrainingRevisionConflict) {
+    if (cause instanceof TrainingRevisionConflict && cause.current.session.id === sessionId) {
       setPendingCompletion(null)
       setLoad({ status: 'ready', projection: cause.current })
       setMessage('Session changed elsewhere. Latest saved values are loaded; unsaved entries without a newer saved event remain visible.')
@@ -540,7 +540,7 @@ export default function TrainingSessionPlayer({ sessionId }: { sessionId: string
       setMessage('Saved on this device. Waiting for server confirmation.')
     } else if (result.kind === 'conflict') {
       const cause = failures.get(result.requestId)
-      if (cause instanceof TrainingRevisionConflict && result.requestId) {
+      if (cause instanceof TrainingRevisionConflict && cause.current.session.id === sessionId) {
         setPendingCompletion(null)
         setLoad({ status: 'ready', projection: cause.current })
       }
@@ -589,9 +589,18 @@ export default function TrainingSessionPlayer({ sessionId }: { sessionId: string
     }
     setMessage('Saved on this device. Waiting for server confirmation.')
     await refreshOfflineQueue(runtime)
+    // Listed before draining: a rejected change is removed by the drain.
+    const queued = await runtime.outbox.list()
     const drained = await drainOfflineQueue(runtime)
     const acknowledgement = drained.acknowledgements.get(input.requestId)
     if (acknowledgement) return acknowledgement
+    const blockedBy = 'requestId' in drained.result ? drained.result.requestId : input.requestId
+    if (blockedBy !== input.requestId
+      && queued.find(entry => entry.envelope.requestId === blockedBy)?.envelope.sessionId !== sessionId
+      && (await runtime.outbox.list()).some(entry => entry.envelope.requestId === input.requestId)) {
+      // Another session's change stopped the drain; this one is still queued.
+      throw new TrainingMutationFailure('Save not confirmed. The exact change remains on this device.', true, 'offline_pending')
+    }
     const failure = 'requestId' in drained.result ? drained.failures.get(drained.result.requestId) : undefined
     if (failure instanceof Error) throw failure
     if (drained.result.kind === 'conflict') {
