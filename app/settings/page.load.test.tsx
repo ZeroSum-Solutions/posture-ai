@@ -43,6 +43,8 @@ describe('SettingsPage failed loads', () => {
 
     await waitFor(() => expect(save.getAttribute('aria-disabled')).toBe('true'))
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toEqual([])
+    // The load error stays until dismissed (sticky), not for 4 seconds.
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy()
   })
 
   it('does not save practice info that never loaded', async () => {

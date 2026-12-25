@@ -115,7 +115,7 @@ export default function SettingsPage() {
         setBaaStatus(org.baa_status || 'not_required')
         setBaaSignedAt(org.baa_signed_at ? String(org.baa_signed_at).slice(0, 10) : '')
       })
-      .catch(() => toast.error('Could not load organization settings. Refresh to try again.'))
+      .catch(() => toast.error('Could not load organization settings. Refresh to try again.', { sticky: true }))
   }, [toast])
 
   const signOutFormRef = useRef<HTMLFormElement>(null)
