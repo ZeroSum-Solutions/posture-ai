@@ -3,21 +3,21 @@ import { useState } from 'react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import AuthFrame from '@/components/AuthFrame'
+import { formValue } from '@/lib/auth/form-value'
 import { Banner } from '@/components/ui/Banner'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [sent, setSent] = useState(false)
+  const [sentTo, setSentTo] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
     // The form sets noValidate, so validate the address ourselves before sending.
-    const normalized = email.trim()
+    const normalized = formValue(e.currentTarget, 'email').trim()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
       setError('Enter a valid email address.')
       return
@@ -31,15 +31,15 @@ export default function ForgotPasswordPage() {
     // Always show the same neutral confirmation — including on errors and
     // throttling — so the form can't reveal which emails are registered.
     // Operational failures are surfaced via server-side auth logs, not here.
-    setSent(true)
+    setSentTo(normalized)
   }
 
   return (
     <AuthFrame title="Reset password" description="Enter your email and we'll send you a link to reset your password.">
-      {sent ? (
+      {sentTo ? (
         <div className="app-stack">
           <p className="t-body" style={{ margin: 0 }}>
-            If an account exists for <strong style={{ color: 'var(--text-1)' }}>{email}</strong>, we&apos;ve sent a
+            If an account exists for <strong style={{ color: 'var(--text-1)' }}>{sentTo}</strong>, we&apos;ve sent a
             link to reset your password. Check your inbox.
           </p>
           <Link
@@ -60,8 +60,6 @@ export default function ForgotPasswordPage() {
               id="email"
               label="Email"
               type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
               required
               placeholder="you@example.com"
               autoComplete="email"
