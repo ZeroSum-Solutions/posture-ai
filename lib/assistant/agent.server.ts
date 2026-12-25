@@ -37,11 +37,20 @@ function parseTurn(content: string): Record<string, unknown> {
   return value as Record<string, unknown>
 }
 
+/** Removing one tag can join the text around it into another, so repeat until stable. */
+function stripTags(value: string): string {
+  let current = value
+  let previous: string
+  do {
+    previous = current
+    current = previous.replace(/<[^>]*>/g, '')
+  } while (current !== previous)
+  return current
+}
+
 /** Plain screening text only, with real names restored last. Undefined if unsafe. */
 export function guardReply(raw: string, context: Pick<AgentContext, 'aliases'>): string | undefined {
-  const plain = raw
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]*>/g, '')
+  const plain = stripTags(raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1'))
     .replace(/\b(?:(?:https?|ftp):\/\/|www\.|mailto:|javascript:|data:)\S*/gi, '')
     .replace(/(^|[\s(])\/[a-z][\w\-/?=&#.]*/gi, '$1')
     .replace(/[`<>]|\*\*|^#+\s*/gm, '')
