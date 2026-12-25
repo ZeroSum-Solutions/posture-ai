@@ -25,6 +25,9 @@ export type PoseBackendStartResult =
 
 export type PoseReadinessListener = (readiness: PoseReadiness) => void
 
+/** Shown for every pose failure. Raw causes go to the console only. */
+export const POSE_FAILED_MESSAGE = 'The posture model could not run. Retry it, or reload the page.'
+
 export function readinessMessage(
   phase: PoseReadinessPhase,
   backend: PoseBackendKind,

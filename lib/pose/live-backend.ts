@@ -6,7 +6,7 @@
 import type { LiveFrameMeta, LiveResult } from './capture-runtime'
 import { recordLiveTelemetry, type LiveDropReason, type LiveTelemetryEvent } from './live-telemetry'
 import {
-  readinessMessage,
+  POSE_FAILED_MESSAGE, readinessMessage,
   type PoseBackendStartResult,
   type PoseDelegate,
   type PoseFailureCode,
@@ -89,7 +89,8 @@ function failure(
   code: PoseFailureCode,
   message: string,
 ): PoseBackendStartResult {
-  publishReadiness(readinessMessage('failed', 'live', null, message))
+  console.error('[pose] live tracking failed:', message)
+  publishReadiness(readinessMessage('failed', 'live', null, POSE_FAILED_MESSAGE))
   return { ok: false, code, message }
 }
 
