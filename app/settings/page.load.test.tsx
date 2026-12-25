@@ -18,6 +18,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 import SettingsPage from './page'
+import { ToastProvider } from '@/components/ui/Toast'
 
 describe('SettingsPage failed loads', () => {
   afterEach(() => {
@@ -33,7 +34,7 @@ describe('SettingsPage failed loads', () => {
       return { ok: false, status: 500, json: async () => ({ error: 'boom' }) }
     })
     vi.stubGlobal('fetch', fetchMock)
-    render(<SettingsPage />)
+    render(<SettingsPage />, { wrapper: ToastProvider })
 
     fireEvent.click(await screen.findByRole('button', { name: /Privacy & data/ }))
     const save = await screen.findByRole('button', { name: 'Save organization' })
@@ -42,6 +43,8 @@ describe('SettingsPage failed loads', () => {
 
     await waitFor(() => expect(save.getAttribute('aria-disabled')).toBe('true'))
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toEqual([])
+    // The load error stays until dismissed (sticky), not for 4 seconds.
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy()
   })
 
   it('does not save practice info that never loaded', async () => {
@@ -52,7 +55,7 @@ describe('SettingsPage failed loads', () => {
       return { ok: true, status: 200, json: async () => ({ organization: null }) }
     })
     vi.stubGlobal('fetch', fetchMock)
-    render(<SettingsPage />)
+    render(<SettingsPage />, { wrapper: ToastProvider })
 
     fireEvent.click(await screen.findByRole('button', { name: /Practice info/ }))
     const save = await screen.findByRole('button', { name: /^Save changes/ })
