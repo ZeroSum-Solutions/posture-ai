@@ -199,6 +199,14 @@ describe('decideStrengthProgression', () => {
         kind: 'review', reasonCodes: ['return_after_gap_review'],
         sourceExposureRevisionIds: ['gap-log-r1'],
       })
+    // Effort answers rank above the gap, as on the generic path, so the
+    // dedicated engine can still ask for a recalibration.
+    for (const rir of ['6_plus', 'unknown'] as const) {
+      const old = logged('2026-08-01T18:00:00.000Z')
+      old.sets[0].actualRir = rir
+      expect(decideStrengthProgression({ ...input, exposures: [old] }))
+        .toMatchObject({ kind: 'hold', reasonCodes: ['valid_state_hold'] })
+    }
   })
 
   it('permits same-run synthetic evidence and rejects live or cross-run contamination', () => {

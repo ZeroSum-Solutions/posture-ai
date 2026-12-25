@@ -320,7 +320,8 @@ function returnGapExposure(
     || latest.exerciseState !== 'completed'
     || latest.syncState !== 'acknowledged'
     || latest.completedAt === null
-    || workingSets(latest).some(set => set.symptom === 'adverse')
+    || workingSets(latest).some(set => set.symptom === 'adverse'
+      || set.actualRir === 'unknown' || set.actualRir === '6_plus')
     || !comparatorMatches(latest.comparator, input)) return null
   return now - timestamp(latest.completedAt) >= 14 * DAY_MS ? latest : null
 }
