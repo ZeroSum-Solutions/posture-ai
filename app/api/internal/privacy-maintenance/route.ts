@@ -6,6 +6,8 @@ import { createSupabaseServiceClient } from '@/lib/supabase/server'
 const NO_STORE = { 'Cache-Control': 'private, no-store, max-age=0' }
 const DRAIN_BATCH = 100
 const DRAIN_BUDGET_MS = 40_000
+// Leaves headroom over the drain budget for the two database passes before it.
+export const maxDuration = 60
 
 // The cron runs once a day, so one run has to clear the backlog. A failed job gets
 // a later next_attempt_at, so it is not claimed again within this loop.
