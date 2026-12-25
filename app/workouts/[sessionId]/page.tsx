@@ -96,8 +96,8 @@ export default async function WorkoutSessionPage({ params }: { params: Promise<{
         revision: (run.revision as number) ?? 0,
         completed,
         elapsedMs: (run.total_duration_ms as number | null) ?? 0,
-        // One rating per run, so this embeds as an object; tolerate a list too.
-        rated: [run.workout_ratings].flat().some(Boolean),
+        // At most one rating per run. The API returns it as a list.
+        rated: (run.workout_ratings ?? []).length > 0,
       }
     : null
 

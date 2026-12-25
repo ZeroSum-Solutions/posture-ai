@@ -12,12 +12,12 @@ AI-assisted posture and musculoskeletal screening for movement professionals. Cl
 - **Backend:** Supabase (auth, Postgres, RLS) — migrations in `supabase/migrations/`
 - **Mobile:** Expo app in `mobile/`
 - **Reports:** `@react-pdf/renderer` PDFs + tokenized share links
-- **Design system:** Posture AI Dark — normative contract in [`DESIGN.md`](DESIGN.md)
+- **Design system:** Kinetic Instrument (Array v4), normative contract in [`DESIGN.md`](DESIGN.md)
 
 ## Getting started
 
 ```bash
-npm install
+npm ci                       # Node 22, see .nvmrc
 cp .env.example .env.local   # then fill in Supabase credentials
 npm run dev                  # copies MediaPipe WASM, starts Turbopack dev server
 ```
@@ -31,8 +31,8 @@ npm run dev                  # copies MediaPipe WASM, starts Turbopack dev serve
 | `npm run test:e2e` | Playwright end-to-end suite (see `e2e/README.md`) |
 | `npm run typecheck` / `npm run lint` | TypeScript and ESLint checks |
 | `npm run lint:vocab` | Content vocabulary lint (`content/`) |
-| `npm run qa:seed` | Seed QA data into Supabase |
-| `npm run golden` | Regenerate the golden report fixture |
+| `npm run qa:seed` | Seed synthetic QA data into the local Supabase stack |
+| `npm run golden` | Check engine accuracy against the golden baseline (`-- --accept` rewrites it) |
 | `npm run sync:muscle-viewer` | Rebuild and vendor the 3D muscle viewer from `../muscle-viewer` |
 
 ## Layout
@@ -52,6 +52,8 @@ docs/                 Plans, QA runbook, brand system
 
 ## Docs
 
-- [`DESIGN.md`](DESIGN.md) — Posture AI Dark design contract (lint: `npx --yes -p @google/design.md@0.3.0 design.md lint DESIGN.md`)
+- [`DESIGN.md`](DESIGN.md) — Kinetic Instrument (Array v4) design contract (lint: `npx --yes -p @google/design.md@0.3.0 design.md lint DESIGN.md`)
+- [`AGENTS.md`](AGENTS.md): map, invariants and verification gates for coding agents
+- [`docs/ASSISTANT.md`](docs/ASSISTANT.md): the in-app assistant (off by default)
 - [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — operations runbook
 - [`docs/plans/`](docs/plans/) — dated design and implementation plans

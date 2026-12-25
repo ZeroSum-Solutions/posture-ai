@@ -63,8 +63,9 @@ survives context resets and can be resumed by any session.
      `?testMode=1` ONLY in the explicitly-marked capture items (real camera
      cannot run headless — see INVENTORY item CAM-REAL, which is a manual
      device check, never faked to PASS).
-2. Seed at production scale with `scripts/qa-seed.mjs`. If it does not exist,
-   create it (service-role key from local `supabase status`, never remote):
+2. Seed at production scale with `npm run qa:seed` (`scripts/qa-seed.ts`; it
+   targets the local stack on the default ports 54321/54322 only). Check the
+   script against this target shape and extend it where it falls short:
    - 3 practitioner accounts (via the same path as `app/api/dev/create-test-user`
      or Supabase admin API) — one brand-new (empty state), one typical
      (~30 clients), one heavy (~150 clients).
@@ -130,9 +131,9 @@ log and keep testing (fixing mid-pass invalidates the pass).
 2. Per cluster, use superpowers:systematic-debugging, then TDD: failing
    regression test first (vitest or a new e2e spec — the suite in `e2e/`
    is the natural home), minimal fix, suite green
-   (`npx vitest run && npm run test:e2e`), land via `~/bin/zs-land`.
+   (`npx vitest run && npm run test:e2e`), open a PR.
    Update BUGLOG entries: `fixed (PR #N)`.
-3. Wontfix/deferred requires a one-line reason and Devin's ack for S1/S2.
+3. Wontfix/deferred requires a one-line reason and the owner's sign-off for S1/S2.
 
 ## Phase 4 — Rerun and verdict
 
@@ -143,7 +144,7 @@ fixes regress neighbors.
   S1/S2, e2e + vitest green. Write `passes/PASS-NN.md` with verdict CLEAN,
   summarize open S3/S4 as a backlog, and STOP the loop.
 - **BLOCKED**: an item can't be tested (env, missing decision, needs real
-  device or Devin's account) after 2 honest attempts → mark BLOCKED with
+  device or the owner's account) after 2 honest attempts → mark BLOCKED with
   reason, finish everything else, write the pass report with verdict
   BLOCKED-HANDOFF listing exactly what a human must do. STOP — do not
   improvise around blockers.
