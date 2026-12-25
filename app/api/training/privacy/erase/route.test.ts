@@ -59,6 +59,7 @@ describe('POST /api/training/privacy/erase', () => {
     expect((await POST(request())).status).toBe(403)
 
     rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0001' } })
+      .mockReturnValueOnce({ maybeSingle: async () => ({ data: null, error: null }) })
     expect((await POST(request())).status).toBe(404)
 
     rpc.mockResolvedValueOnce({ data: null, error: { code: 'XX000' } })
@@ -70,5 +71,16 @@ describe('POST /api/training/privacy/erase', () => {
     const response = await POST(request())
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toMatchObject({ status: 'already_erased', subjectId, requestId })
+  })
+
+  test('tells a practitioner athlete erasure is forbidden rather than not found', async () => {
+    rpc.mockImplementation((name: string) => name === 'current_application_actor'
+      ? { maybeSingle: async () => ({ data: { actor_kind: 'practitioner' }, error: null }) }
+      : Promise.resolve({ data: null, error: { code: 'P0001' } }))
+
+    const response = await POST(request())
+
+    expect(response.status).toBe(403)
+    await expect(response.json()).resolves.toEqual({ error: 'training_subject_erasure_forbidden' })
   })
 })

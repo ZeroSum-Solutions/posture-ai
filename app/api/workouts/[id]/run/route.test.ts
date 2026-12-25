@@ -31,16 +31,23 @@ const state = vi.hoisted(() => ({
   firstRead: null as Deferred | null,
   releaseRevisionTwo: null as Deferred | null,
   readCount: 0,
+  clientArchived: false,
 }))
 
 function selectRunQuery() {
+  let excludesArchived = false
   const chain = {
+    is: (column: string, value: unknown) => {
+      excludesArchived ||= column === 'workout_sessions.clients.archived_at' && value === null
+      return chain
+    },
     select: () => chain,
     eq: () => chain,
     order: () => chain,
     limit: () => chain,
     maybeSingle: async () => {
-      const snapshot = state.row ? structuredClone(state.row) : null
+      const hidden = excludesArchived && state.clientArchived
+      const snapshot = state.row && !hidden ? structuredClone(state.row) : null
       state.readCount += 1
       if (state.readCount === 1) state.firstRead?.resolve()
       return { data: snapshot, error: null }
@@ -136,6 +143,16 @@ describe('PATCH /api/workouts/[id]/run', () => {
     state.firstRead = deferred()
     state.releaseRevisionTwo = deferred()
     state.readCount = 0
+    state.clientArchived = false
+  })
+
+  test('saves no progress for an archived client (QA-023)', async () => {
+    state.clientArchived = true
+
+    const res = await PATCH(request(2, 1), { params: Promise.resolve({ id: sessionId }) })
+
+    expect(res.status).toBe(404)
+    expect(state.row).toMatchObject({ revision: 1, current_item_index: 0 })
   })
 
   test('an older concurrent patch cannot overwrite a newer revision', async () => {

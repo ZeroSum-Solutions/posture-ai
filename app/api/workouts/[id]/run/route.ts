@@ -64,13 +64,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: `Invalid payload: ${parsed.error.issues[0]?.message ?? 'malformed'}` }, { status: 422 })
   }
 
+  // Archived clients take no new writes (QA-023), so their runs are not found.
   // The run seeded at mint (scoped to this practitioner — service-role bypasses
   // RLS, so the practitioner_id filter is the authorization boundary).
   const { data: existing } = await service
     .from('session_runs')
-    .select('id, status, current_item_index, items, total_duration_ms, last_paused_at, completed_at, revision, red_flag_acknowledged')
+    .select('id, status, current_item_index, items, total_duration_ms, last_paused_at, completed_at, revision, red_flag_acknowledged, workout_sessions!inner(clients!inner(archived_at))')
     .eq('workout_session_id', id)
     .eq('practitioner_id', user.id)
+    .is('workout_sessions.clients.archived_at', null)
     .order('created_at', { ascending: true })
     .limit(1)
     .maybeSingle()

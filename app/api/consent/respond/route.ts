@@ -55,13 +55,18 @@ export async function POST(req: NextRequest) {
   // TOCTOU duplicate-consent race in one shot.
   const { data: tok, error: tokenError } = await service
     .from('consent_tokens')
-    .select('created_at, legal_document_id, legal_document_version, legal_document_body_sha256, legal_document_effective_at, legal_jurisdiction, legal_product_scope, legal_provenance_state')
+    .select('created_at, legal_document_id, legal_document_version, legal_document_body_sha256, legal_document_effective_at, legal_jurisdiction, legal_product_scope, legal_provenance_state, clients(archived_at)')
     .eq('token_hash', tokenHash)
     .maybeSingle()
   if (tokenError) {
     return NextResponse.json({ error: 'Failed to verify consent link.' }, { status: 500, headers: NO_STORE })
   }
   if (!tok) return NextResponse.json({ error: 'Invalid consent link.' }, { status: 404, headers: NO_STORE })
+  // A link minted before the client was archived must not create a new record.
+  const linkedClient = tok.clients as unknown as { archived_at: string | null } | null
+  if (linkedClient?.archived_at) {
+    return NextResponse.json({ error: 'Invalid consent link.' }, { status: 404, headers: NO_STORE })
+  }
 
   const pinned = resolvePinnedConsentDocument(tok, tok.created_at)
   if (!pinned.ok) {

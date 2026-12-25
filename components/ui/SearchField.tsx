@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type CSSProperties, type FocusEvent } from 'react'
-import DebouncedSearchInput from '../DebouncedSearchInput'
+import DebouncedSearchInput, { type DebouncedSearchInputHandle } from '../DebouncedSearchInput'
 import Icon from '../array/Icon'
 import { IconButton } from './IconButton'
 import styles from './Field.module.css'
@@ -49,6 +49,7 @@ export function SearchField({
   const [hasValue, setHasValue] = useState(initialValue.length > 0)
   const [active, setActive] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<DebouncedSearchInputHandle>(null)
 
   function input() {
     return wrapRef.current?.querySelector('input') ?? null
@@ -61,11 +62,7 @@ export function SearchField({
   }
 
   function emptyField() {
-    const el = input()
-    if (el) {
-      el.value = ''
-      el.dispatchEvent(new Event('input', { bubbles: true }))
-    }
+    searchRef.current?.reset()
     setHasValue(false)
     onClear?.()
     onQueryChange('')
@@ -101,6 +98,7 @@ export function SearchField({
           <Icon name="magnifer-linear" size={20} />
         </span>
         <DebouncedSearchInput
+          ref={searchRef}
           ariaLabel={label}
           type={inputType}
           placeholder={placeholder}

@@ -84,6 +84,55 @@ test('serializes drain ownership and clears the prior account without queue tran
   })
 })
 
+test('advances only matching pending revisions and keeps the stored fingerprint', async ({ page }) => {
+  const result = await page.evaluate(async databaseName => {
+    const storage = globalThis.createIndexedDbTrainingOfflineStorage({ indexedDB, databaseName })
+    const userId = '71000000-0000-4000-8000-000000000001'
+    const subjectId = '72000000-0000-4000-8000-000000000001'
+    await storage.switchActiveUser(userId)
+    for (const [index, sessionId] of ['session-1', 'session-2'].entries()) {
+      await storage.enqueue({
+        fingerprint: 'a'.repeat(64), status: 'pending',
+        envelope: {
+          schemaVersion: 'training-offline-envelope.v1', queuedAt: '2026-09-08T12:00:00Z',
+          userId, subjectId, sessionId, requestId: `73000000-0000-4000-8000-00000000000${index + 1}`,
+          mutation: { kind: 'session_completion', expectedRevision: 2, finishMode: 'complete' },
+        },
+      })
+    }
+    const count = await storage.rebasePending!({ userId, subjectId, sessionId: 'session-1' }, 2, 3)
+    const entries = await storage.list(userId)
+    return { count, entries: entries.map(entry => [entry.fingerprint, entry.envelope.mutation.expectedRevision]) }
+  }, `training-offline-rebase-${crypto.randomUUID()}`)
+
+  expect(result).toEqual({ count: 1, entries: [['a'.repeat(64), 3], ['a'.repeat(64), 2]] })
+})
+
+test('removes the saved change in the same step that advances the rest', async ({ page }) => {
+  const result = await page.evaluate(async databaseName => {
+    const storage = globalThis.createIndexedDbTrainingOfflineStorage({ indexedDB, databaseName })
+    const userId = '71000000-0000-4000-8000-000000000001'
+    const subjectId = '72000000-0000-4000-8000-000000000001'
+    const requestIds = ['73000000-0000-4000-8000-000000000001', '73000000-0000-4000-8000-000000000002']
+    await storage.switchActiveUser(userId)
+    for (const requestId of requestIds) {
+      await storage.enqueue({
+        fingerprint: 'a'.repeat(64), status: 'pending',
+        envelope: {
+          schemaVersion: 'training-offline-envelope.v1', queuedAt: '2026-09-08T12:00:00Z',
+          userId, subjectId, sessionId: 'session-1', requestId,
+          mutation: { kind: 'session_completion', expectedRevision: 2, finishMode: 'complete' },
+        },
+      })
+    }
+    const count = await storage.rebasePending!({ userId, subjectId, sessionId: 'session-1' }, 2, 3, requestIds[0])
+    const entries = await storage.list(userId)
+    return { count, entries: entries.map(entry => [entry.envelope.requestId, entry.envelope.mutation.expectedRevision]) }
+  }, `training-offline-acknowledge-${crypto.randomUUID()}`)
+
+  expect(result).toEqual({ count: 1, entries: [['73000000-0000-4000-8000-000000000002', 3]] })
+})
+
 declare global {
   var createIndexedDbTrainingOfflineStorage: typeof import('./storage').createIndexedDbTrainingOfflineStorage
 }

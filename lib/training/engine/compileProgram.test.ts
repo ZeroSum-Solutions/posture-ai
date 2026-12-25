@@ -191,6 +191,27 @@ describe('compileTrainingProgram', () => {
     }
   })
 
+  it('alternates heavy and volume by scheduled date when the cycle starts midweek', () => {
+    const input = {
+      ...baseIds,
+      cycleStartLocalDate: '2027-01-06', // Wednesday
+      profile: profile(['monday', 'wednesday', 'friday'], { experience: 'intermediate' }),
+      catalog: catalog(),
+    }
+    const result = compileTrainingProgram(input, undulatingOptions())
+    expect(result.kind).toBe('draft_program')
+    if (result.kind !== 'draft_program') return
+    const sessions = result.weeks.flatMap(week => week.strengthSessions)
+      .sort((left, right) => left.scheduledLocalDate.localeCompare(right.scheduledLocalDate))
+    expect(sessions[0].scheduledLocalDate).toBe('2027-01-06')
+    for (const movementPattern of patterns) {
+      const exposureTypes = sessions.flatMap(session => session.exercises)
+        .filter(exercise => exercise.movementPattern === movementPattern)
+        .map(exercise => exercise.progression.exposureType)
+      expect(exposureTypes).toEqual(exposureTypes.map((_, index) => index % 2 === 0 ? 'heavy' : 'volume'))
+    }
+  })
+
   it('uses separate deterministic identities for heavy, volume, and repeatable exercise tracks', () => {
     const input = {
       ...baseIds,

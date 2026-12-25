@@ -1,6 +1,14 @@
 import { StatusBar } from 'expo-status-bar'
 import { useState } from 'react'
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native'
+import {
+  Platform,
+  Pressable,
+  StatusBar as NativeStatusBar,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 
 import CameraCaptureScreen from './src/CameraCaptureScreen'
 import FixtureAssessmentScreen from './src/FixtureAssessmentScreen'
@@ -43,6 +51,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0A0A0B',
+    // SafeAreaView only insets on iOS, and Expo draws Android edge to edge.
+    paddingTop: Platform.OS === 'android' ? NativeStatusBar.currentHeight ?? 0 : 0,
   },
   modeBar: {
     flexDirection: 'row',

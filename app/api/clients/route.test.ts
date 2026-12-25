@@ -156,3 +156,35 @@ describe('POST /api/clients validation', () => {
     expect(rpcSpy).not.toHaveBeenCalled()
   })
 })
+
+describe('POST /api/clients field validation (QA-024)', () => {
+  const inPerson = { first_name: 'A', last_name: 'B', consent_mode: 'remote' }
+
+  beforeEach(() => {
+    insertSpy.mockClear()
+    insertResult = { data: { id: 'c1' }, error: null }
+  })
+
+  test.each([
+    [{ ...inPerson, date_of_birth: 'not-a-date' }, 'date_of_birth'],
+    [{ ...inPerson, date_of_birth: '2999-01-01' }, 'date_of_birth'],
+    [{ ...inPerson, first_name: '   ' }, 'first_name'],
+    [{ ...inPerson, last_name: 7 }, 'last_name'],
+  ])('rejects %o', async (body, field) => {
+    const response = await POST(req(body))
+    expect(response.status).toBe(400)
+    expect((await response.json()).error).toContain(field)
+    expect(insertSpy).not.toHaveBeenCalled()
+  })
+
+  test('rejects a null JSON body with 400', async () => {
+    const response = await POST(req(null as unknown as Record<string, unknown>))
+    expect(response.status).toBe(400)
+  })
+
+  test('stores trimmed names', async () => {
+    const response = await POST(req({ ...inPerson, first_name: ' A ', last_name: ' B ' }))
+    expect(response.status).toBe(201)
+    expect(insertSpy).toHaveBeenCalledWith(expect.objectContaining({ first_name: 'A', last_name: 'B' }))
+  })
+})

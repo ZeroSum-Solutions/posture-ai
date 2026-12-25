@@ -71,14 +71,14 @@ export function initPlayer(snapshot: SessionSnapshot): PlayerState {
  */
 export function resumePlayer(
   snapshot: SessionSnapshot,
-  resume: { index: number; items?: { slug: string; completed: boolean; skipped: boolean }[] },
+  resume: { index: number; items?: { slug: string; completed: boolean; skipped: boolean }[]; elapsedMs?: number },
 ): PlayerState {
   const bySlug = new Map((resume.items ?? []).map((i) => [i.slug, i]))
   const results: ItemResult[] = snapshot.items.map((it) => {
     const r = bySlug.get(it.slug)
     return { completed: r?.completed ?? false, skipped: r?.skipped ?? false }
   })
-  const base: PlayerState = { ...initPlayer(snapshot), results }
+  const base: PlayerState = { ...initPlayer(snapshot), results, elapsedMs: resume.elapsedMs ?? 0 }
   const idx = Math.max(0, Math.min(resume.index, snapshot.items.length))
   const anyProgress = results.some((r) => r.completed || r.skipped)
   return idx <= 0 && !anyProgress ? base : enterItem(base, idx)

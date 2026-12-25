@@ -64,3 +64,29 @@ describe('buildTodayModel week strip', () => {
     expect(model.activeClients).toBe(28)
   })
 })
+
+describe('buildTodayModel re-scan threshold', () => {
+  const build = (daysAgo: number) => buildTodayModel({
+    awaiting: [],
+    awaitingTotal: 0,
+    recent: [],
+    rescan: { id: 'c9', first_name: 'Tara', last_name: 'Smith', last_scan_at: new Date(NOW - daysAgo * 86_400_000).toISOString() },
+    counts,
+    now: NOW,
+  })
+
+  it('does not call a client due inside the 42 day window', () => {
+    for (const daysAgo of [0, 41]) {
+      const model = build(daysAgo)
+      expect(model.rescan).toBeNull()
+      expect(model.needsAttention).toEqual([])
+      expect(model.hero?.sentence).toBe('Ready for your next client.')
+    }
+  })
+
+  it('calls a client due past the 42 day window', () => {
+    const model = build(43)
+    expect(model.rescan).toMatchObject({ id: 'c9' })
+    expect(model.hero?.sentence).toContain('due for a re-scan')
+  })
+})

@@ -8,6 +8,9 @@ const state = vi.hoisted(() => ({
   screen: vi.fn(),
   provider: vi.fn(),
   assessmentEq: vi.fn(),
+  clientFilter: vi.fn(),
+  clientArchived: false,
+  clientReadFails: false,
   clinicalEnabled: true,
   approved: true,
   assessmentStatus: 'complete',
@@ -61,6 +64,11 @@ function queryFor(table: string) {
     select: () => query,
     eq: (field: string, value: string) => {
       if (table === 'assessments') state.assessmentEq(field, value)
+      if (table === 'clients') state.clientFilter(field, value)
+      return query
+    },
+    is: (field: string, value: null) => {
+      if (table === 'clients') state.clientFilter(field, value)
       return query
     },
     maybeSingle: async () => table === 'assessments'
@@ -77,7 +85,11 @@ function queryFor(table: string) {
           },
           error: null,
         }
-      : { data: null, error: null },
+      : table === 'clients' && state.clientReadFails
+        ? { data: null, error: { message: 'connection reset' } }
+      : table === 'clients' && !state.clientArchived
+        ? { data: { id: '22222222-2222-4222-8222-222222222222' }, error: null }
+        : { data: null, error: null },
     then: (resolve: (value: unknown) => unknown) => Promise.resolve(
       table === 'assessment_findings'
         ? { data: [{ imbalance_key: 'forward_head' }], error: null }
@@ -130,6 +142,9 @@ describe('POST /api/workouts/preview', () => {
     }))
     state.provider.mockReset()
     state.assessmentEq.mockReset()
+    state.clientFilter.mockReset()
+    state.clientArchived = false
+    state.clientReadFails = false
     state.clinicalEnabled = true
     state.approved = true
     state.assessmentStatus = 'complete'
@@ -276,5 +291,43 @@ describe('POST /api/workouts/preview', () => {
     expect(response.status).toBe(409)
     await expect(response.json()).resolves.toEqual({ error: 'Assessment analysis is not complete.' })
     expect(state.build).not.toHaveBeenCalled()
+  })
+
+  test('reports a failed client lookup as a server error, not a missing assessment', async () => {
+    state.clientReadFails = true
+
+    const response = await POST(request({
+      assessment_id: assessmentId,
+      preferences: DEFAULT_WORKOUT_PREFERENCES,
+      mode: 'ai',
+    }))
+
+    expect(response.status).toBe(500)
+    expect(state.build).not.toHaveBeenCalled()
+  })
+
+  test('denies a preview for an archived or deleted client before any provider call', async () => {
+    state.clientArchived = true
+    vi.stubEnv('POSTURE_WORKOUT_OPENROUTER_API_KEY', 'unit-test-key')
+    vi.stubEnv('POSTURE_WORKOUT_OPENROUTER_MODEL', 'unit-test-model')
+    const provider = vi.fn()
+    vi.stubGlobal('fetch', provider)
+
+    const response = await POST(request({
+      assessment_id: assessmentId,
+      preferences: DEFAULT_WORKOUT_PREFERENCES,
+      mode: 'ai',
+    }))
+
+    expect(response.status).toBe(404)
+    await expect(response.json()).resolves.toEqual({ error: 'Assessment not found' })
+    expect(state.clientFilter.mock.calls).toEqual([
+      ['id', '22222222-2222-4222-8222-222222222222'],
+      ['practitioner_id', '33333333-3333-4333-8333-333333333333'],
+      ['deleted_at', null],
+      ['archived_at', null],
+    ])
+    expect(state.build).not.toHaveBeenCalled()
+    expect(provider).not.toHaveBeenCalled()
   })
 })

@@ -15,7 +15,7 @@
       "id": "algorithm:recommendation-engine",
       "kind": "algorithm",
       "slug": "recommendation-engine-v1",
-      "sha256": "e9d130ebb991bfcd5d60ae4b62e615d436fefedeb2e8c1721db6cc5be1eeeabc"
+      "sha256": "a021bc54a3ecc65878a4eb96e4cf8264388d22595314667333d7eaf237724fa3"
     },
     {
       "id": "contraindication:seated-hamstring-stretch:knee_extension_back_knee",
@@ -1698,5 +1698,5 @@
       "sha256": "c9aeb1a3cc437bc0220b6dd224c490fe868d2844d86a23473c0eca05f5aebf7c"
     }
   ],
-  "inventory_sha256": "99873992dc69f7406f50eee2f4b74633a2fcc07f7a9876377bd124a8f066e21a"
+  "inventory_sha256": "f1270b8a15bdb709fdff67f7c5c7f9c7102fa71e2eb03ce612eeb2e02a890750"
 }

@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import LegalDocumentView from '@/components/LegalDocumentView'
 import useLegalDocument from '@/components/useLegalDocument'
 import {
@@ -13,6 +13,7 @@ import {
   Textarea,
 } from '@/components/ui'
 import { inchesToCm, cmToInches, poundsToKg, kgToPounds, round1 } from '@/lib/units'
+import { isValidDateOfBirth, localToday, MIN_DATE_OF_BIRTH } from '@/lib/clients/fields'
 import { safeNextPath } from '@/lib/auth/safe-next'
 import styles from './ClientForm.module.css'
 import type { OperationMode } from '@/lib/prototype/runtime'
@@ -93,6 +94,12 @@ export default function ClientForm({
     signer_name: '',
     signer_relationship: 'self',
   })
+  // The stored metric value of each measurement. It only changes when that field
+  // is typed in, so saving or switching units never re-rounds an existing value.
+  const [metric, setMetric] = useState<{ height: number | null; weight: number | null }>(() => ({
+    height: initial?.height_cm ?? null,
+    weight: initial?.weight_kg ?? null,
+  }))
   const dobRef = useRef<HTMLInputElement>(null)
   // Snapshot of the form's starting values, captured once via `useState`'s
   // lazy initializer (state, not a ref, so it's safe to read during render)
@@ -102,6 +109,11 @@ export default function ClientForm({
   const [initialForm] = useState(() => form)
   const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm)
 
+  // Set after mount: "today" is the browser's local date, which the server render cannot know.
+  useEffect(() => {
+    if (dobRef.current) dobRef.current.max = localToday()
+  }, [])
+
   const heightUnit = unitSystem === 'us' ? 'in' : 'cm'
   const weightUnit = unitSystem === 'us' ? 'lb' : 'kg'
   const heightPlaceholder = unitSystem === 'us' ? 'e.g. 69' : 'e.g. 175'
@@ -110,27 +122,28 @@ export default function ClientForm({
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const { name, value } = e.target
     setForm(prev => ({ ...prev, [name]: value }))
+    if (name === 'height' || name === 'weight') {
+      const n = parseFloat(value)
+      const toMetric = name === 'height' ? inchesToCm : poundsToKg
+      setMetric(prev => ({
+        ...prev,
+        [name]: !Number.isFinite(n) ? null : unitSystem === 'us' ? round1(toMetric(n)) : n,
+      }))
+    }
     if (name in fieldErrors) {
       setFieldErrors(prev => { const next = { ...prev }; delete next[name as keyof FieldErrors]; return next })
     }
   }
 
-  // Switch units, converting any entered height/weight so the physical
-  // measurement is preserved (the canonical stored value is always metric).
+  // Switch units. The inputs are re-derived from the stored metric values.
   function handleUnitChange(next: UnitSystem) {
     if (next === unitSystem) return
-    const toUs = next === 'us'
-    const conv = (val: string, toUsFn: (n: number) => number, toMetricFn: (n: number) => number) => {
-      const s = val.trim()
-      if (s === '') return val
-      const n = parseFloat(s)
-      if (!Number.isFinite(n)) return val
-      return String(round1(toUs ? toUsFn(n) : toMetricFn(n)))
-    }
+    const show = (value: number | null, toUsFn: (n: number) => number) =>
+      value === null ? '' : String(round1(next === 'us' ? toUsFn(value) : value))
     setForm(prev => ({
       ...prev,
-      height: conv(prev.height, cmToInches, inchesToCm),
-      weight: conv(prev.weight, kgToPounds, poundsToKg),
+      height: show(metric.height, cmToInches),
+      weight: show(metric.weight, kgToPounds),
     }))
     setUnitSystem(next)
   }
@@ -154,8 +167,11 @@ export default function ClientForm({
     if (!form.last_name.trim()) {
       errors.last_name = 'Last name is required.'
     }
-    // Date validation: check browser validity API for invalid dates
-    if (dobRef.current && dobRef.current.value !== '' && !dobRef.current.validity.valid) {
+    // The form is noValidate, so check partial input (validity) and the range here.
+    if (
+      dobRef.current?.validity.badInput
+      || (form.date_of_birth !== '' && !isValidDateOfBirth(form.date_of_birth, localToday()))
+    ) {
       errors.date_of_birth = 'Please enter a valid date of birth (e.g. 1990-05-15).'
     }
     if (form.height !== '' && parseFloat(form.height) < 0) {
@@ -187,12 +203,8 @@ export default function ClientForm({
       last_name: form.last_name.trim(),
       date_of_birth: form.date_of_birth ? form.date_of_birth : null,
       sex_at_birth: form.sex_at_birth ? form.sex_at_birth : null,
-      height_cm: form.height !== ''
-        ? (unitSystem === 'us' ? round1(inchesToCm(parseFloat(form.height))) : parseFloat(form.height))
-        : null,
-      weight_kg: form.weight !== ''
-        ? (unitSystem === 'us' ? round1(poundsToKg(parseFloat(form.weight))) : parseFloat(form.weight))
-        : null,
+      height_cm: metric.height,
+      weight_kg: metric.weight,
       notes: form.notes.trim() ? form.notes.trim() : null,
       ...(requiresConsent
         ? {
@@ -256,6 +268,7 @@ export default function ClientForm({
           ref={dobRef}
           label="Date of Birth"
           type="date"
+          min={MIN_DATE_OF_BIRTH}
           value={form.date_of_birth}
           onChange={handleChange}
           style={{ colorScheme: 'dark' }}

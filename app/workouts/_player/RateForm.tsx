@@ -40,6 +40,7 @@ export function RateForm({
   prototypeDisclaimer,
   allowNotes,
   submitRating,
+  alreadyRated = false,
   onExit,
 }: {
   done: number
@@ -51,6 +52,8 @@ export function RateForm({
   prototypeDisclaimer?: string
   allowNotes: boolean
   submitRating: (payload: RatingPayload) => Promise<{ ok: boolean; error?: string }>
+  /** Feedback was saved earlier: show the summary only, so a blank form can't replace it. */
+  alreadyRated?: boolean
   onExit?: () => void
 }) {
   const [clarity, setClarity] = useState<number | undefined>()
@@ -111,6 +114,7 @@ export function RateForm({
         </div>
       </div>
 
+      {alreadyRated ? <p className={styles.body}>Feedback for this session is already saved.</p> : (
       <div className={styles.groups}>
         <Row label="How clear were the cues?">
           <div className={styles.stars}>
@@ -160,12 +164,14 @@ export function RateForm({
           </Row>
         )}
       </div>
+      )}
 
       <WorkoutLegalNotice legalNotice={legalNotice} legacyDisclaimer={legacyDisclaimer} prototypeDisclaimer={prototypeDisclaimer} />
 
       {error && <p role="alert" className={styles.error}>{error}</p>}
 
       <div className={styles.actions}>
+        {!alreadyRated && (
         <Button
           type="submit"
           variant="primary"
@@ -176,9 +182,10 @@ export function RateForm({
         >
           Submit feedback
         </Button>
+        )}
         {onExit && (
-          <Button type="button" onClick={onExit} variant="tertiary" size="md">
-            Skip
+          <Button type="button" onClick={onExit} variant={alreadyRated ? 'primary' : 'tertiary'} size={alreadyRated ? 'lg' : 'md'} block={alreadyRated}>
+            {alreadyRated ? 'Done' : 'Skip'}
           </Button>
         )}
       </div>

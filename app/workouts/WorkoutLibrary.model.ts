@@ -12,6 +12,8 @@ export type WorkoutLibraryItem = {
   snapshot: SessionSnapshot
   createdAt: string
   playable: boolean
+  /** Archived client with a live share link: the only allowed action is revoking it. */
+  revokeOnly?: boolean
   run: { status: string; completedItems: number } | null
 }
 
@@ -24,5 +26,5 @@ export type WorkoutBuilderSeed = {
 }
 
 export function workoutLibraryKey(library: WorkoutLibraryItem[], seed?: WorkoutBuilderSeed | null): string {
-  return `${seed?.assessmentId ?? 'library'}:${library.map((entry) => entry.id).join(',')}`
+  return `${seed?.assessmentId ?? 'library'}:${library.map((entry) => entry.revokeOnly ? `${entry.id}!` : entry.id).join(',')}`
 }

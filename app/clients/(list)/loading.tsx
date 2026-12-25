@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui'
+import { Skeleton } from '@/components/ui/Skeleton'
 
 /**
  * Clients' loading state mirrors the final layout (DESIGN.md › Loaders): the

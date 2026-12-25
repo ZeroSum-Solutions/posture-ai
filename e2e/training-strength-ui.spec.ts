@@ -148,16 +148,22 @@ test('builds, accepts, and records a private sample strength program through the
   const staleSecondSet = secondPage.getByRole('group', { name: 'Set 2' }).first()
   await expect(staleSecondSet.getByRole('button', { name: 'Save set', exact: true })).toBeEnabled()
   const setWritePayloads: unknown[] = []
+  let firstResponseLost = false
   await page.route('**/api/training/sessions/*/sets/*', async route => {
     setWritePayloads.push(route.request().postDataJSON())
     if (setWritePayloads.length === 1) {
       const committed = await route.fetch()
       expect(committed.ok()).toBe(true)
       await route.abort('connectionreset')
+      firstResponseLost = true
     } else await route.continue()
   })
   await firstSet.getByRole('button', { name: 'Save set' }).click()
   await expect(page.getByText('1 pending change on this device.', { exact: true })).toBeVisible()
+  // The notice shows before the request leaves. Reloading then can cancel the
+  // first write, and the lost response would hit the replay instead, so wait
+  // until the server has committed the write and its response is lost.
+  await expect.poll(() => firstResponseLost, { timeout: 30_000 }).toBe(true)
   await page.reload()
   // A terminated document can retain its bounded 30-second drain lease. The
   // set reads as saved from the committed first write before the reloaded

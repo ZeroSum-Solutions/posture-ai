@@ -1,9 +1,33 @@
 import { timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { drainStorageDeletionOutbox } from '@/lib/privacy/storageDeletion'
+import { drainStorageDeletionOutbox, type StorageDeletionSummary } from '@/lib/privacy/storageDeletion'
 import { createSupabaseServiceClient } from '@/lib/supabase/server'
 
 const NO_STORE = { 'Cache-Control': 'private, no-store, max-age=0' }
+const DRAIN_BATCH = 100
+const DRAIN_BUDGET_MS = 40_000
+// Leaves headroom over the drain budget for the two database passes before it.
+export const maxDuration = 60
+
+// The cron runs once a day, so one run has to clear the backlog. A failed job gets
+// a later next_attempt_at, so it is not claimed again within this loop.
+async function drainBacklog(
+  service: ReturnType<typeof createSupabaseServiceClient>,
+): Promise<Omit<StorageDeletionSummary, 'receiptStatus'>> {
+  const deadline = Date.now() + DRAIN_BUDGET_MS
+  const total = { claimed: 0, completed: 0, pending: 0 }
+  let claimFailed = false
+  let claimed = 0
+  do {
+    const batch = await drainStorageDeletionOutbox(service, { limit: DRAIN_BATCH, deadline })
+    claimed = batch.claimed
+    claimFailed = batch.claimFailed === true
+    total.claimed += batch.claimed
+    total.completed += batch.completed
+    total.pending += batch.pending
+  } while (!claimFailed && claimed === DRAIN_BATCH && Date.now() < deadline)
+  return claimFailed ? { ...total, claimFailed: true } : total
+}
 
 function authorized(req: NextRequest, expected: string) {
   const presented = req.headers.get('authorization')
@@ -30,10 +54,12 @@ export async function GET(req: NextRequest) {
   if (reconciliationError || !reconciliation) {
     return NextResponse.json({ error: 'Privacy maintenance did not complete.' }, { status: 500, headers: NO_STORE })
   }
-  const storage = await drainStorageDeletionOutbox(service)
+  // Retention first, so the files it enqueues are removed in this same run. A
+  // retention failure still drains, and is reported afterwards.
   const { data, error } = await service.rpc('run_approved_privacy_retention', {
     p_now: new Date().toISOString(),
   })
+  const storage = await drainBacklog(service)
   if (storage.claimFailed || error || !data) {
     return NextResponse.json({ error: 'Privacy maintenance did not complete.' }, { status: 500, headers: NO_STORE })
   }

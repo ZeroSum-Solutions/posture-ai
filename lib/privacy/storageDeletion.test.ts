@@ -70,4 +70,32 @@ describe('drainStorageDeletionOutbox', () => {
     expect(result).toEqual({ claimed: 1, completed: 1, pending: 0, receiptStatus: 'complete' })
     expect(fixture.client.from).toHaveBeenCalledWith('client_deletion_log')
   })
+
+  test('gives up on a stalled removal and records it for retry', async () => {
+    vi.useFakeTimers()
+    try {
+      const fixture = service()
+      fixture.remove.mockReturnValue(new Promise(() => {}))
+
+      const draining = drainStorageDeletionOutbox(fixture.client as never)
+      await vi.advanceTimersByTimeAsync(5_000)
+
+      await expect(draining).resolves.toEqual({ claimed: 1, completed: 0, pending: 1 })
+      expect(fixture.rpc).toHaveBeenNthCalledWith(2, 'complete_privacy_storage_deletion', {
+        p_job_id: 'job-1', p_succeeded: false, p_error_code: 'storage_delete_failed',
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('leaves jobs it cannot start before the deadline to the claim lease', async () => {
+    const fixture = service()
+
+    const result = await drainStorageDeletionOutbox(fixture.client as never, { deadline: Date.now() - 1 })
+
+    expect(result).toEqual({ claimed: 1, completed: 0, pending: 1 })
+    expect(fixture.remove).not.toHaveBeenCalled()
+    expect(fixture.rpc).toHaveBeenCalledTimes(1)
+  })
 })

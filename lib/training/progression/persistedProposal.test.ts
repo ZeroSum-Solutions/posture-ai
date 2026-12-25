@@ -324,6 +324,17 @@ function dedicatedCandidate(basis: DedicatedBasis) {
 }
 
 describe('persisted progression proposal', () => {
+  it.each(['bodyweight_external', 'machine_assistance'] as const)(
+    'does not send a %s target to the dedicated engine after a 14-day gap',
+    basis => {
+      // The saved exposure completed at 2026-09-04T17:30Z.
+      expect(buildPersistedProgressionProjection(dedicatedCandidate(basis), new Date('2026-09-18T17:29:59.999Z')))
+        .toMatchObject({ kind: 'proposal', decision: { reason: 'one_rep_progression' } })
+      expect(buildPersistedProgressionProjection(dedicatedCandidate(basis), new Date('2026-09-18T17:30:00.000Z')))
+        .toMatchObject({ kind: 'not_proposed', decision: { reasonCodes: ['return_after_gap_review'] } })
+    },
+  )
+
   it('builds the same load proposal from the same saved evidence and pending target', () => {
     const first = buildPersistedProgressionProjection(candidate(), new Date('2026-09-05T12:00:00.000Z'))
     const second = buildPersistedProgressionProjection(candidate(), new Date('2026-09-05T13:00:00.000Z'))

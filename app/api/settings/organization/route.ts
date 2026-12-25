@@ -51,13 +51,20 @@ export async function GET() {
   // Read with service-role: organizations RLS is now own-org-scoped; this is the
   // caller's own org id, derived from their practitioner row (no IDOR).
   const service = createSupabaseServiceClient()
-  const { data: org } = await service
+  const { data: org, error: orgError } = await service
     .from('organizations')
     .select(ORG_FIELDS)
     .eq('id', prac.organization_id)
     .maybeSingle()
 
-  return NextResponse.json({ organization: org ?? null })
+  // Never answer "no organization" for one that exists but could not be read:
+  // the form would show defaults and a save would overwrite the stored record.
+  if (orgError || !org) {
+    logEvent({ route: 'GET /api/settings/organization', outcome: 'server_error', status: 500, userHash: hashUser(user.id) })
+    return NextResponse.json({ error: 'Could not load organization settings' }, { status: 500 })
+  }
+
+  return NextResponse.json({ organization: org })
 }
 
 export async function PATCH(req: NextRequest) {

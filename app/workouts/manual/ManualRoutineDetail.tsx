@@ -71,7 +71,7 @@ export default function ManualRoutineDetail({ routineId, availableExercises }: {
     <div className={styles.detailActions}>
       {routine.status === 'active' ? <>
         <Button variant="secondary" onClick={() => { if (editing) requestStopEditing(); else setEditing(true) }}>{editing ? 'Cancel editing' : 'Edit routine'}</Button>
-        <Button variant="secondary" loading={archiving} onClick={() => void archive()}>Archive routine</Button>
+        {editing ? null : <Button variant="secondary" loading={archiving} onClick={() => void archive()}>Archive routine</Button>}
       </> : null}
     </div>
     {notice ? <p role="alert" className={styles.error}>{notice}</p> : null}
