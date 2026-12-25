@@ -22,5 +22,5 @@ test("dates Today from the browser's clock, never the server's", () => {
 
   expect(renderToString(screenElement)).not.toContain('24 Dec')
   render(screenElement)
-  expect(screen.getByText('Thu 24 Dec', { exact: false }).textContent).toMatch(/^Thu,? 24 Dec$/)
+  expect(screen.getByText(/^Thu,? 24 Dec$/)).toBeTruthy()
 })
