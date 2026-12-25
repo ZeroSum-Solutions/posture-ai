@@ -47,6 +47,14 @@ function prefersDataSaving(): boolean {
   return connection?.saveData === true
 }
 
+/** True only on a positive failure: the browser knows WebGL2 but cannot give a context. */
+function webgl2Unavailable(): boolean {
+  if (typeof window.WebGL2RenderingContext === 'undefined') return false
+  const context = document.createElement('canvas').getContext('webgl2')
+  context?.getExtension('WEBGL_lose_context')?.loseContext()
+  return !context
+}
+
 function sideColor(state: SideState | null): string {
   if (!state) return 'var(--hairline)'
   return state.role === 'tight' ? STATE_COLORS.tight : STATE_COLORS.weak
@@ -158,6 +166,7 @@ export default function MuscleModel3D({
     // Reference-only anatomy (no assessment mapped) stays an explicit tap: nothing to show yet.
     if (mounted || referenceOnly || prefersDataSaving()) return
     const start = () => {
+      if (webgl2Unavailable()) return setStatus('unavailable')
       setStatus('loading')
       setMounted(true)
     }
@@ -271,10 +280,12 @@ export default function MuscleModel3D({
   }, [mounted, selectedMuscle])
 
   const load = () => {
+    if (webgl2Unavailable()) return setStatus('unavailable')
     setStatus('loading')
     setMounted(true)
   }
   const retry = () => {
+    if (!mounted) return load()
     readyRef.current = false
     setStatus('loading')
     setFrameKey((key) => key + 1)
@@ -307,7 +318,7 @@ export default function MuscleModel3D({
             />
           ) : null}
 
-          {!mounted && (
+          {!mounted && status !== 'unavailable' && (
             <button type="button" onClick={load} className={styles.launchButton}>
               <span className={styles.glyph} aria-hidden><AnatomyGlyph size={54} /></span>
               <span className={styles.launchTitle}>Open interactive 3D anatomy</span>
