@@ -256,3 +256,23 @@ describe('authenticated workout run queue', () => {
     expect(screen.queryByRole('button', { name: 'Retry saving' })).toBeNull()
   })
 })
+
+describe('reopened completed run', () => {
+  test('shows the summary and sends no run patches', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(
+      <AuthedPlayer
+        sessionId="session-1"
+        snapshot={snapshot}
+        backHref="/assessments/assessment-1"
+        resume={{ index: 1, items: [{ slug: 'wall-slide', completed: true, skipped: false }], revision: 7, completed: true }}
+      />,
+    )
+    await act(async () => {})
+
+    expect(screen.getByText('Session complete')).toBeTruthy()
+    expect(screen.queryByTestId('red-flag-no')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

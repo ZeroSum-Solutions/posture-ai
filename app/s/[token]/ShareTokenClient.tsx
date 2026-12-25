@@ -97,10 +97,13 @@ export default function ShareTokenClient({ token }: { token: string }) {
   }
   // Stable identity — saveRun sits in the player's persistence-effect deps.
   const saveRun = useCallback((patch: RunPatch) => {
+    // The pain-check acknowledgement carries no position; storing it would
+    // reset the saved resume point to the first exercise.
+    if (patch.current_item_index === undefined) return
     try {
       localStorage.setItem(
         resumeKey,
-        JSON.stringify({ index: patch.current_item_index ?? 0, items: patch.items ?? [], revision: patch.revision ?? 0 }),
+        JSON.stringify({ index: patch.current_item_index, items: patch.items ?? [], revision: patch.revision ?? 0 }),
       )
     } catch {
       /* private mode / quota — resume is best-effort */
