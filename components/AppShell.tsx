@@ -4,7 +4,9 @@ import { MotionConfig } from 'framer-motion'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { isPublicPath } from '@/lib/auth/public-paths'
 import AmbientField from './array/AmbientField'
+import AssistantLauncher from './assistant/AssistantLauncher'
 import { shouldRenderAmbientField } from './array/fieldPolicy'
 import AuthSessionGuard from './AuthSessionGuard'
 import ChunkErrorRecovery from './ChunkErrorRecovery'
@@ -16,11 +18,13 @@ import { ToastProvider } from './ui/Toast'
 import { isTabBarHidden, type TabBarAudience } from './ui/tabBarPolicy'
 
 export default function AppShell({
+  assistantEnabled = false,
   children,
   clinicalContentEnabled,
   navigationAudience,
   renderedUserId,
 }: {
+  assistantEnabled?: boolean
   children: ReactNode
   clinicalContentEnabled: boolean
   navigationAudience: TabBarAudience
@@ -56,6 +60,14 @@ export default function AppShell({
             </div>
           </footer>
           <TabBar clinicalContentEnabled={clinicalContentEnabled} audience={navigationAudience} />
+          {assistantEnabled && renderedUserId && (
+            <AssistantLauncher
+              key={renderedUserId}
+              userId={renderedUserId}
+              pathname={pathname}
+              hidden={tabBarHidden || isPublicPath(pathname)}
+            />
+          )}
         </AuthSessionGuard>
       </div>
       </ToastProvider>
