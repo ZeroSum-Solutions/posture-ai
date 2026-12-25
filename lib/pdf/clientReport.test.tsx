@@ -161,3 +161,30 @@ describe('ClientReport renders (smoke)', () => {
     expect(text).toContain('NON-PRODUCTION LEGAL FIXTURE — TEST USE ONLY')
   })
 })
+
+// The built-in PDF fonts encode WinAnsi only: ASCII, Latin-1 and the CP1252 extras.
+const NOT_WIN_ANSI = /[^\x20-\x7E\xA0-\xFF\n€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g
+
+describe('ClientReport glyph coverage', () => {
+  it('uses only characters the built-in font can encode, and keeps the minus sign', () => {
+    const comparison = buildClientComparison({
+      priorDateStr: '03 Jun 2026',
+      current: { grade: 'B', score: 40, scoringEngineVersion: VERSION, assessedAt: '2026-06-28' },
+      prior: { grade: 'C', score: 60, scoringEngineVersion: VERSION, assessedAt: '2026-06-03' },
+      currentFindings: [{ key: 'forward_head_posture', severityPct: 50 }],
+      priorFindings: [{ key: 'forward_head_posture', severityPct: 78 }],
+    })
+    const text = renderedText(ClientReport({
+      clientName: 'Jane Doe',
+      practitioner: 'Acme Clinic',
+      dateStr: '28 Jun 2026',
+      report: { ...program, positives: ['Knees'] },
+      comparison,
+      legalNotice,
+    }))
+
+    expect(text).toContain('-20.0 score points')
+    expect(text).toContain('-28.0 percentage points')
+    expect(text.match(NOT_WIN_ANSI) ?? []).toEqual([])
+  })
+})

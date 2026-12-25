@@ -6,12 +6,12 @@ import { clientSummaryMode } from '../reports/clientProgram'
 import type { ClientComparison } from '../reports/clientComparison'
 import {
   MEASUREMENT_TOLERANCE_COPY,
-  comparisonDeltaText,
   comparisonDecisionText,
   comparisonTone,
   type ComparisonStatus,
 } from '@/lib/comparison/policy'
 import { reportNoticeCaption, type ReportNotice } from './notice'
+import { pdfDeltaText } from './pdfText'
 
 // Dark palette (matches the app design tokens) with high-contrast text.
 // Solid hex throughout — react-pdf mis-renders rgba() border/background colors.
@@ -207,7 +207,7 @@ export function ClientReport({ clientName, practitioner, dateStr, report, compar
           <Text style={s.heroText}>
             Hi {first} — here&apos;s your posture screening summary. {report.screeningSummary} {positivesLine} {heroPlanLine}
           </Text>
-          {report.positives.length > 0 ? <Text style={s.positives}>✓ {positivesLine}</Text> : null}
+          {report.positives.length > 0 ? <Text style={s.positives}>{positivesLine}</Text> : null}
         </View>
 
         {comparison ? (
@@ -225,7 +225,7 @@ export function ClientReport({ clientName, practitioner, dateStr, report, compar
                   Recorded grades (reference only): prior {comparison.priorGrade}; current {comparison.currentGrade}.{' '}
                   <Text style={{ color: comparisonColor(comparison.overall.status), fontFamily: 'Helvetica-Bold' }}>
                     {comparisonDecisionText(comparison.overall, 'overall')}
-                    {comparisonDeltaText(comparison.overall) ? ` · ${comparisonDeltaText(comparison.overall)}` : ''}
+                    {pdfDeltaText(comparison.overall) ? ` · ${pdfDeltaText(comparison.overall)}` : ''}
                   </Text>.
                 </Text>
                 <Text style={{ fontSize: 7.5, color: C.faint, marginTop: 4 }}>{MEASUREMENT_TOLERANCE_COPY}</Text>
@@ -238,7 +238,7 @@ export function ClientReport({ clientName, practitioner, dateStr, report, compar
                 <Text style={s.progressArea} key={p.primaryKey}>
                   • {p.label}: <Text style={{ color: comparisonColor(dir.status), fontFamily: 'Helvetica-Bold' }}>
                     {comparisonDecisionText(dir, 'finding')}
-                    {comparisonDeltaText(dir) ? ` · ${comparisonDeltaText(dir)}` : ''}
+                    {pdfDeltaText(dir) ? ` · ${pdfDeltaText(dir)}` : ''}
                   </Text>
                 </Text>
               )
@@ -297,7 +297,7 @@ export function ClientReport({ clientName, practitioner, dateStr, report, compar
           </View>
 
           <Text style={s.principle}>
-            The order matters: <Text style={s.principleBold}>Loosen → Strengthen → Connect</Text>. Loosen and
+            The order matters: <Text style={s.principleBold}>Loosen › Strengthen › Connect</Text>. Loosen and
             lengthen what&apos;s tight, then wake up and strengthen what&apos;s weak, then tie it together — the order is
             what makes it stick.
           </Text>

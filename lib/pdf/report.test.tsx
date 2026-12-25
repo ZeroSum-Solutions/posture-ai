@@ -208,3 +208,31 @@ describe('PostureReportPdf comparisons', () => {
     }
   })
 })
+
+// The built-in PDF fonts encode WinAnsi only: ASCII, Latin-1 and the CP1252 extras.
+const NOT_WIN_ANSI = /[^\x20-\x7E\xA0-\xFF\n€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g
+
+describe('PostureReportPdf glyph coverage', () => {
+  it('uses only characters the built-in font can encode, and keeps the minus sign', () => {
+    const tree = PostureReportPdf({
+      assessment,
+      findings: [{
+        ...findings[0]!,
+        comparison: compareSeverityPercentages({
+          current: 40,
+          prior: 45,
+          currentEngineVersion: ENGINE_VERSION,
+          priorEngineVersion: ENGINE_VERSION,
+          currentAssessedAt: '2026-07-19',
+          priorAssessedAt: '2026-06-19',
+        }),
+      }],
+      hasDelta: true,
+      legalNotice,
+    })
+    const text = renderedText(tree)
+
+    expect(text).toContain('-5.0 percentage points')
+    expect(text.match(NOT_WIN_ANSI) ?? []).toEqual([])
+  })
+})

@@ -13,12 +13,12 @@ import {
   ENGINE_VERSION_COMPARISON_COPY,
   MISSING_VALUE_COMPARISON_COPY,
   MEASUREMENT_TOLERANCE_COPY,
-  comparisonDeltaText,
   comparisonDecisionText,
   comparisonTone,
   type ComparisonDecision,
 } from '@/lib/comparison/policy'
 import { reportNoticeCaption, type ReportNotice } from './notice'
+import { pdfDeltaText } from './pdfText'
 
 const ZONE_COLORS: Record<string, string> = {
   maintain: '#5BD5AC',
@@ -341,7 +341,7 @@ function FindingCardPdf({ f, hasDelta }: { f: PdfFinding; hasDelta: boolean }) {
             </Text>
             <Text style={[styles.deltaValue, { color: comparisonColor }]}>
               {f.comparison ? comparisonDecisionText(f.comparison, 'finding') : MISSING_VALUE_COMPARISON_COPY}
-              {f.comparison && comparisonDeltaText(f.comparison) ? ` · ${comparisonDeltaText(f.comparison)}` : ''}
+              {f.comparison && pdfDeltaText(f.comparison) ? ` · ${pdfDeltaText(f.comparison)}` : ''}
             </Text>
           </View>
         )}
