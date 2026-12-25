@@ -48,13 +48,13 @@ describe('authenticated workout session entry', () => {
   })
 
   test('reopens a completed run past the last exercise with its stored results and revision', async () => {
-    state.run = { current_item_index: 2, items, status: 'completed', revision: 7, total_duration_ms: 754000, workout_ratings: { id: 'rating-1' } }
+    state.run = { current_item_index: 2, items, status: 'completed', revision: 7, total_duration_ms: 754000, workout_ratings: [{ id: 'rating-1' }] }
 
     expect((await load()).props.resume).toEqual({ index: 2, items, revision: 7, completed: true, elapsedMs: 754000, rated: true })
   })
 
   test('resumes an unfinished run at its stored position', async () => {
-    state.run = { current_item_index: 1, items, status: 'paused', revision: 3, total_duration_ms: null, workout_ratings: null }
+    state.run = { current_item_index: 1, items, status: 'paused', revision: 3, total_duration_ms: null, workout_ratings: [] }
 
     expect((await load()).props.resume).toEqual({ index: 1, items, revision: 3, completed: false, elapsedMs: 0, rated: false })
   })
