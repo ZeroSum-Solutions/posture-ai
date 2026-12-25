@@ -302,7 +302,7 @@
     "targets": {
       "const": {
         "audited_data_access_paths": [
-          { "target_id": "clients_page_list", "surface": "/clients", "source": "app/clients/page.tsx", "metric_ids": ["maximum_page_records", "maximum_response_bytes", "seeded_api_p95_milliseconds", "maximum_cursor_duplicates", "maximum_cursor_omissions"] },
+          { "target_id": "clients_page_list", "surface": "/clients", "source": "app/clients/(list)/page.tsx", "metric_ids": ["maximum_page_records", "maximum_response_bytes", "seeded_api_p95_milliseconds", "maximum_cursor_duplicates", "maximum_cursor_omissions"] },
           { "target_id": "clients_api_list", "surface": "/api/clients", "source": "app/api/clients/route.ts", "metric_ids": ["maximum_page_records", "maximum_response_bytes", "seeded_api_p95_milliseconds", "maximum_cursor_duplicates", "maximum_cursor_omissions"] },
           { "target_id": "assessment_client_picker", "surface": "/assessments/new", "source": "app/assessments/new/page.tsx", "metric_ids": ["maximum_page_records", "maximum_response_bytes", "seeded_api_p95_milliseconds", "maximum_cursor_duplicates", "maximum_cursor_omissions"] },
           { "target_id": "client_assessment_history", "surface": "/api/clients/{client_id}/assessments", "source": "app/api/clients/[id]/assessments/route.ts", "metric_ids": ["maximum_page_records", "maximum_response_bytes", "seeded_api_p95_milliseconds", "maximum_cursor_duplicates", "maximum_cursor_omissions"] }
