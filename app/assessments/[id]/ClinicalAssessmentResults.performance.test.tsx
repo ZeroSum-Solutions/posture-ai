@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { Suspense } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const navigation = vi.hoisted(() => ({ router: { push: vi.fn() } }))
@@ -147,6 +148,35 @@ afterEach(() => {
 })
 
 describe('assessment results progressive rendering', () => {
+  // Must stay first: a lazy component only suspends the first time it renders.
+  it('keeps the results on screen while the report dock loads', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => (
+      String(input).startsWith('/api/workouts')
+        ? response({ runs: [] })
+        : response({ assessments: [], pagination: { has_more: false, next_cursor: null } })
+    )))
+    const Results = ClinicalAssessmentResults as unknown as React.ComponentType<{
+      params: Promise<{ id: string }>
+      initialAssessmentId: string
+      initialData: AssessmentResultsPayload
+    }>
+    render(
+      <Suspense fallback={<p>Route loader</p>}>
+        <Results
+          params={Promise.resolve({ id: 'assessment-1' })}
+          initialAssessmentId="assessment-1"
+          initialData={assessmentResponseData()}
+        />
+      </Suspense>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Report, share & compare' }))
+
+    expect(screen.queryByText('Route loader')).toBeNull()
+    expect(screen.getByText('Preparing report…')).toBeTruthy()
+    expect(await screen.findByTestId('review-dock')).toBeTruthy()
+  })
+
   it('renders the posture map as the page hero, ahead of the tabs, for the viewer deep link', async () => {
     window.history.replaceState(null, '', '#anatomy-viewer-title')
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {

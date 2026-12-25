@@ -57,10 +57,13 @@ import {
 const PriorityProgram = dynamic(() => import('./PriorityProgram'))
 const ReviewEvidence = dynamic(() => import('./ReviewEvidence'))
 const MuscleModel3D = dynamic(() => import('./MuscleModel3D'))
-// The muscle detail pop-up loads when it first opens.
-const MuscleDetailModal = dynamic(() => import('./MuscleDetailModal'))
-// The report dock loads when its sheet first opens.
-const ReviewDock = dynamic(() => import('./ReviewDock'))
+// These two load on a tap. `loading` is what gives next/dynamic its own Suspense
+// boundary: without it, the first open suspends the whole route, which swaps the
+// results for the page loader and reloads the 3D posture map.
+const MuscleDetailModal = dynamic(() => import('./MuscleDetailModal'), { loading: () => null })
+const ReviewDock = dynamic(() => import('./ReviewDock'), {
+  loading: () => <div className={styles.loadingPanel} role="status">Preparing report…</div>,
+})
 
 type Finding = AssessmentResultsPayload['findings'][number]
 type NumericFinding = Finding & { deviation: number; severity_pct: number; confidence: number }
