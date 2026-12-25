@@ -157,7 +157,8 @@ test.describe('error states (regression: silent-swallow fixes)', () => {
       return route.continue()
     })
     await page.goto('/settings')
-    const alert = page.locator('[role="alert"]')
+    // Next's hidden route announcer is a role="alert" too, so name the message.
+    const alert = page.locator('[role="alert"]').filter({ hasText: /could not load organization/i })
     await expect(alert).toBeVisible({ timeout: 10_000 })
   })
 })
