@@ -70,7 +70,13 @@ beforeEach(() => {
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
 })
-afterEach(() => { cleanup(); auth.listeners.clear(); vi.unstubAllGlobals() })
+afterEach(async () => {
+  cleanup()
+  auth.listeners.clear()
+  vi.unstubAllGlobals()
+  // A closed Sheet pops its history entry later; let it land before the next test.
+  for (let hop = 0; hop < 10; hop += 1) await new Promise(resolve => setTimeout(resolve, 5))
+})
 
 describe('assistant access', () => {
   const env = {
