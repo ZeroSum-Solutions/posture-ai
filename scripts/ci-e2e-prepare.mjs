@@ -81,10 +81,23 @@ async function installBrowsers(browsers) {
   // The runner image already has every library Chromium needs. Only WebKit has
   // to go through apt, whose mirrors sometimes stall.
   const system = browsers.includes('webkit') ? ['--with-deps'] : []
-  const install = () => run(
-    'Install browsers', 'npx', ['playwright', 'install', ...system, '--only-shell', ...browsers], { limitSeconds: 120 },
+  const install = (limitSeconds) => run(
+    'Install browsers', 'npx', ['playwright', 'install', ...system, '--only-shell', ...browsers], { limitSeconds },
   )
-  await install().catch(install)
+  try {
+    await install(120)
+  } catch {
+    // Some runners get a trickle from the Azure mirror, and a retry against it is
+    // just as slow. Use Ubuntu's own archive; packages already fetched are kept.
+    if (system.length > 0) {
+      await run('Switch the apt mirror', 'sudo', ['-n', 'sh', '-c', [
+        'echo http://archive.ubuntu.com/ubuntu > /etc/apt/apt-mirrors.txt',
+        `echo 'Acquire::http::Timeout "20"; Acquire::Retries "3";' > /etc/apt/apt.conf.d/99ci-retries`,
+        'dpkg --configure -a',
+      ].join(' && ')], { limitSeconds: 60 }).catch(() => {})
+    }
+    await install(240)
+  }
 }
 
 async function build() {

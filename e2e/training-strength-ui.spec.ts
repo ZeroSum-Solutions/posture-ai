@@ -163,6 +163,9 @@ test('builds, accepts, and records a private sample strength program through the
   // set reads as saved from the committed first write before the reloaded
   // document may replay its queued envelope, so the queue gets the same window.
   await expect(firstSet.getByRole('button', { name: 'Set saved' })).toBeVisible({ timeout: 40_000 })
+  // The pending notice is also absent before the reloaded page has read its
+  // queue, so wait for the replay itself before expecting the notice to clear.
+  await expect.poll(() => setWritePayloads.length, { timeout: 40_000 }).toBeGreaterThan(1)
   await expect(page.getByText('1 pending change on this device.', { exact: true })).toHaveCount(0, { timeout: 40_000 })
   expect(setWritePayloads).toHaveLength(2)
   expect(setWritePayloads[1]).toEqual(setWritePayloads[0])
