@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   tables: {} as Record<string, Array<Record<string, unknown>>>,
   reads: 0,
   rateAllowed: true,
+  gateStatus: 0,
   findings: [] as Array<Record<string, unknown>>,
 }))
 
@@ -50,14 +51,19 @@ vi.mock('@/lib/supabase/server', () => {
     createSupabaseServiceClient: () => ({ rpc: async () => ({ data: state.rateAllowed, error: null }) }),
   }
 })
-vi.mock('@/lib/auth/requirePractitioner', () => ({ practitionerGate: async () => null }))
+vi.mock('@/lib/auth/requirePractitioner', () => ({
+  practitionerGate: async () => (state.gateStatus ? new Response(null, { status: state.gateStatus }) : null),
+}))
 vi.mock('@/lib/clinical-content/database', async () => {
   const { clinicalContentAccess } = await import('@/lib/clinical-content/runtime')
   return { serverClinicalContentAccessForPractitioner: async () => clinicalContentAccess() }
 })
 vi.mock('@/lib/training/screening/derivedUse', () => ({
   SCREENING_CAPTURE_SELECT: 'id',
-  screenFindingsForDerivedUse: () => ({ descriptiveFindings: state.findings }),
+  screenFindingsForDerivedUse: () => ({
+    screeningContext: { scanUse: state.findings.length > 0 ? 'descriptive' : 'unavailable' },
+    descriptiveFindings: state.findings,
+  }),
 }))
 
 import { MAX_TOOL_ROUNDS, SAFE_REPLY } from './agent.server'
@@ -118,6 +124,7 @@ beforeEach(() => {
   state.user = { id: ME }
   state.reads = 0
   state.rateAllowed = true
+  state.gateStatus = 0
   state.findings = []
   state.tables = {
     clients: [
@@ -154,6 +161,11 @@ describe('POST /api/assistant', () => {
     state.user = null
     expect((await handleAssistantRequest(post('hello'), { fetch: fake.fetch })).status).toBe(401)
     state.user = { id: ME }
+    state.gateStatus = 403
+    const denied = await handleAssistantRequest(post('hello'), { fetch: fake.fetch })
+    expect(denied.status).toBe(403)
+    expect(denied.headers.get('Cache-Control')).toContain('no-store')
+    state.gateStatus = 0
     expect((await handleAssistantRequest(post(''), { fetch: fake.fetch })).status).toBe(400)
     state.rateAllowed = false
     expect((await handleAssistantRequest(post('hello'), { fetch: fake.fetch })).status).toBe(429)
@@ -218,6 +230,7 @@ describe('POST /api/assistant', () => {
       post('Summarise', `/assessments/${SCAN_NEW}`), { fetch: fake.fetch },
     )).json()
     expect(fake.bodies[1]).toContain('Forward Head')
+    expect(fake.bodies[1]).toContain('\\"overallScore\\":20')
     expect(json.reply).toBe('See here or  now for that record.')
     expect(json.proposals.map((proposal: { href: string }) => proposal.href))
       .toEqual([`/workouts?assessment_id=${SCAN_NEW}`])

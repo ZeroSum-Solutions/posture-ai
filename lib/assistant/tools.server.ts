@@ -187,7 +187,8 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
       const screened = await loadFindings(context, assessment)
       return {
         ...summary(context, assessment),
-        overallScore: screened.descriptiveFindings.length > 0 ? finite(assessment.overall_score) : null,
+        // Same rule as the results screen for showing the score.
+        overallScore: screened.screeningContext.scanUse === 'descriptive' ? finite(assessment.overall_score) : null,
         findings: screened.descriptiveFindings.length === 0
           ? 'no_available_measurements'
           : screened.descriptiveFindings.slice(0, 16).map((finding) => ({
@@ -220,7 +221,7 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
         priorAssessedAt: prior.assessed_at,
       }
       const earlier = new Map(before.descriptiveFindings.map((finding) => [finding.imbalance_key, finding]))
-      const available = before.descriptiveFindings.length > 0 && after.descriptiveFindings.length > 0
+      const available = before.screeningContext.scanUse === 'descriptive' && after.screeningContext.scanUse === 'descriptive'
       return {
         earlier: summary(context, prior),
         later: summary(context, current),
