@@ -201,7 +201,6 @@ export default async function DashboardPage() {
     <DashboardExperience
       model={model}
       practitionerInitials={practitionerInitials}
-      todayLabel={new Date(now).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
       loadError={loadError}
     />
   )
