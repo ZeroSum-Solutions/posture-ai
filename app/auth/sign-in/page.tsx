@@ -7,6 +7,7 @@ import { Banner } from '@/components/ui/Banner'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { TextField } from '@/components/ui/TextField'
+import { hardNavigate, safeNextPath } from '@/lib/auth/safe-next'
 
 export default function SignInPage() {
   const [email, setEmail] = useState('')
@@ -45,7 +46,8 @@ export default function SignInPage() {
     } else {
       // A password login is AAL1 even when a verified factor exists. Hard
       // navigate to the only pre-AAL2 corridor; proxy blocks the dashboard.
-      window.location.assign('/auth/mfa?next=/dashboard')
+      const next = safeNextPath(new URLSearchParams(window.location.search).get('next'))
+      hardNavigate(`/auth/mfa?next=${encodeURIComponent(next)}`)
     }
   }
 
