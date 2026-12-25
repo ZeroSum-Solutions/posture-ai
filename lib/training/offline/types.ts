@@ -70,12 +70,19 @@ export type TrainingOfflineClearScope = {
   readonly sessionId?: string
 }
 
+export type TrainingOfflineRebaseScope = Required<TrainingOfflineClearScope>
+
 export interface TrainingOfflineStorage {
   readActiveUser(): Promise<string | null>
   switchActiveUser(userId: string | null): Promise<{ previousUserId: string | null; clearedCount: number }>
   enqueue(entry: TrainingOfflineStoredEntryInput): Promise<TrainingOfflineEnqueueResult>
   list(userId: string): Promise<TrainingOfflineStoredEntry[]>
   markConflict(userId: string, requestId: string): Promise<boolean>
+  /**
+   * Moves the session's pending entries from one expected revision to another.
+   * The fingerprint keeps identifying the original input so an exact retry still matches.
+   */
+  rebasePending?(scope: TrainingOfflineRebaseScope, fromRevision: number, toRevision: number): Promise<number>
   remove(userId: string, requestId: string): Promise<boolean>
   clear(scope: TrainingOfflineClearScope): Promise<number>
   acquireDrainLease(userId: string, ownerId: string, now: number, expiresAt: number): Promise<boolean>

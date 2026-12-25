@@ -1,6 +1,7 @@
 import type {
   TrainingOfflineClearScope,
   TrainingOfflineEnqueueResult,
+  TrainingOfflineRebaseScope,
   TrainingOfflineStoredEntry,
   TrainingOfflineStoredEntryInput,
   TrainingOfflineStorage,
@@ -126,6 +127,23 @@ export function createIndexedDbTrainingOfflineStorage(options: {
     return Boolean(entry)
   }
 
+  async function rebasePending(scope: TrainingOfflineRebaseScope, fromRevision: number, toRevision: number): Promise<number> {
+    const transaction = (await database()).transaction(ENTRY_STORE, 'readwrite')
+    const done = transactionDone(transaction)
+    const entriesStore = transaction.objectStore(ENTRY_STORE)
+    const entries = await requestResult(entriesStore.index(USER_INDEX).getAll(scope.userId)) as TrainingOfflineStoredEntry[]
+    const matches = entries.filter(({ envelope, status }) => status === 'pending'
+      && envelope.subjectId === scope.subjectId
+      && envelope.sessionId === scope.sessionId
+      && envelope.mutation.expectedRevision === fromRevision)
+    for (const entry of matches) {
+      const mutation = { ...entry.envelope.mutation, expectedRevision: toRevision }
+      await requestResult(entriesStore.put({ ...entry, envelope: { ...entry.envelope, mutation } }))
+    }
+    await done
+    return matches.length
+  }
+
   async function remove(userId: string, requestId: string): Promise<boolean> {
     const transaction = (await database()).transaction(ENTRY_STORE, 'readwrite')
     const done = transactionDone(transaction)
@@ -186,6 +204,7 @@ export function createIndexedDbTrainingOfflineStorage(options: {
     enqueue,
     list,
     markConflict,
+    rebasePending,
     remove,
     clear,
     acquireDrainLease,
