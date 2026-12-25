@@ -15,9 +15,9 @@ const isolatedProofIgnores = process.env.E2E_SUPABASE_URL === 'http://127.0.0.1:
   ? []
   : [isolatedTrainingProofs]
 
-// CI splits the suite across two parallel jobs/runners so a slow 3D/WebGL
+// CI splits the suite across parallel runners (ci.yml's `e2e` matrix) so a slow 3D/WebGL
 // spec can't starve unrelated specs on the same single-worker, 2-vCPU
-// GitHub-hosted runner (see ci.yml's `e2e` and `e2e-webgl` jobs). Every spec
+// GitHub-hosted runner. Every spec
 // that mounts the Three.js posture-map viewer (iframe, canvas, GLB load)
 // lives here; `E2E_SUITE` is unset for local runs, which always get the
 // whole suite in one job as before.
@@ -27,7 +27,7 @@ const isolatedProofIgnores = process.env.E2E_SUPABASE_URL === 'http://127.0.0.1:
 // "B and C" group was timing out from that same software-WebGL CPU cost.
 const webglSpecs = /\/(?:anatomy-viewer|muscle-3d|muscle-viewer-controls|muscle-kb|assessment-flow|grade-display)\.spec\.ts$/
 // Specs that wait on the viewer's own camera-settle signal, which is unreliable
-// on software WebGL (#160). CI runs them as a non-blocking step of the webgl job.
+// on software WebGL (#160). CI runs them in non-blocking shards.
 const webglSettleSpecs = /\/(?:anatomy-viewer|muscle-3d|muscle-viewer-controls)\.spec\.ts$/
 const E2E_SUITE = process.env.E2E_SUITE // undefined | 'main' | 'webgl' | 'webgl-settle'
 const webglSuiteIgnores = E2E_SUITE === 'main'
@@ -63,6 +63,7 @@ export default defineConfig({
   reporter: process.env.CI
     ? [
         ['github'],
+        ['list'],
         ['html', { open: 'never' }],
         ['./scripts/playwright-receipt-reporter.mjs', {
           outputFile: 'test-results/playwright-results.json',

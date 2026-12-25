@@ -46,7 +46,10 @@ const STAGGER_CAP = 8
 
 // The capture screen only opens after a client is chosen; load it on demand to
 // keep the route inside its initial-JS budget.
-const FullScreenCapture = dynamic(() => import('./FullScreenCapture'))
+// `loading` keeps the wait inside this step; without it the whole route suspends.
+const FullScreenCapture = dynamic(() => import('./FullScreenCapture'), {
+  loading: () => <BlobLoader label="Opening camera" />,
+})
 
 interface Client {
   id: string
