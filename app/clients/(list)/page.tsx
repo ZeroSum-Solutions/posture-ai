@@ -19,7 +19,7 @@ import {
   Skeleton,
   TopBar,
 } from '@/components/ui'
-import { CLIENT_FILTERS, toDirectoryRow, type ClientFilter, type DirectoryClient, type DirectoryRow } from './clientRow'
+import { CLIENT_FILTERS, toDirectoryRow, type ClientFilter, type DirectoryClient, type DirectoryRow } from '../clientRow'
 import { REPEAT_CAPTURE_LIMITATION_COPY } from '@/lib/comparison/policy'
 import styles from './ClientsPage.module.css'
 
