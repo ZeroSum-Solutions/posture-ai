@@ -51,7 +51,7 @@ export interface WorkoutPlayerProps {
   allowNotes: boolean
   /** Browser speech keeps public prototype playback independent of gated audio assets. */
   voiceMode?: 'recorded' | 'browser'
-  resume?: { index: number; items?: { slug: string; completed: boolean; skipped: boolean }[]; revision?: number } | null
+  resume?: { index: number; items?: { slug: string; completed: boolean; skipped: boolean }[]; revision?: number; elapsedMs?: number; rated?: boolean } | null
   /** Fire-and-forget playback persistence (PATCH /run, or localStorage on the token path). */
   saveRun?: (patch: RunPatch) => void
   submitRating: (payload: RatingPayload) => Promise<{ ok: boolean; error?: string }>
@@ -483,6 +483,7 @@ export function WorkoutPlayer({
                     : { legalNotice: snapshot.legalNotice })}
                 allowNotes={allowNotes}
                 submitRating={submitRating}
+                alreadyRated={resume?.rated === true}
                 onExit={onExit}
               />
             </Fade>

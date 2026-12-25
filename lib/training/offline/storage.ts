@@ -127,7 +127,9 @@ export function createIndexedDbTrainingOfflineStorage(options: {
     return Boolean(entry)
   }
 
-  async function rebasePending(scope: TrainingOfflineRebaseScope, fromRevision: number, toRevision: number): Promise<number> {
+  async function rebasePending(
+    scope: TrainingOfflineRebaseScope, fromRevision: number, toRevision: number, acknowledgedRequestId?: string,
+  ): Promise<number> {
     const transaction = (await database()).transaction(ENTRY_STORE, 'readwrite')
     const done = transactionDone(transaction)
     const entriesStore = transaction.objectStore(ENTRY_STORE)
@@ -135,7 +137,12 @@ export function createIndexedDbTrainingOfflineStorage(options: {
     const matches = entries.filter(({ envelope, status }) => status === 'pending'
       && envelope.subjectId === scope.subjectId
       && envelope.sessionId === scope.sessionId
-      && envelope.mutation.expectedRevision === fromRevision)
+      && envelope.mutation.expectedRevision === fromRevision
+      && envelope.requestId !== acknowledgedRequestId)
+    const acknowledged = acknowledgedRequestId === undefined
+      ? undefined
+      : entries.find(({ envelope }) => envelope.requestId === acknowledgedRequestId)
+    if (acknowledged) await requestResult(entriesStore.delete(acknowledged.sequence))
     for (const entry of matches) {
       const mutation = { ...entry.envelope.mutation, expectedRevision: toRevision }
       await requestResult(entriesStore.put({ ...entry, envelope: { ...entry.envelope, mutation } }))

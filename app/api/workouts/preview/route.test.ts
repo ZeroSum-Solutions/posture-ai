@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   assessmentEq: vi.fn(),
   clientFilter: vi.fn(),
   clientArchived: false,
+  clientReadFails: false,
   clinicalEnabled: true,
   approved: true,
   assessmentStatus: 'complete',
@@ -84,6 +85,8 @@ function queryFor(table: string) {
           },
           error: null,
         }
+      : table === 'clients' && state.clientReadFails
+        ? { data: null, error: { message: 'connection reset' } }
       : table === 'clients' && !state.clientArchived
         ? { data: { id: '22222222-2222-4222-8222-222222222222' }, error: null }
         : { data: null, error: null },
@@ -141,6 +144,7 @@ describe('POST /api/workouts/preview', () => {
     state.assessmentEq.mockReset()
     state.clientFilter.mockReset()
     state.clientArchived = false
+    state.clientReadFails = false
     state.clinicalEnabled = true
     state.approved = true
     state.assessmentStatus = 'complete'
@@ -286,6 +290,19 @@ describe('POST /api/workouts/preview', () => {
 
     expect(response.status).toBe(409)
     await expect(response.json()).resolves.toEqual({ error: 'Assessment analysis is not complete.' })
+    expect(state.build).not.toHaveBeenCalled()
+  })
+
+  test('reports a failed client lookup as a server error, not a missing assessment', async () => {
+    state.clientReadFails = true
+
+    const response = await POST(request({
+      assessment_id: assessmentId,
+      preferences: DEFAULT_WORKOUT_PREFERENCES,
+      mode: 'ai',
+    }))
+
+    expect(response.status).toBe(500)
     expect(state.build).not.toHaveBeenCalled()
   })
 

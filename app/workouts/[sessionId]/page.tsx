@@ -60,7 +60,7 @@ export default async function WorkoutSessionPage({ params }: { params: Promise<{
     supabase.from('clients').select('first_name, archived_at').eq('id', session.client_id).maybeSingle(),
     supabase
       .from('session_runs')
-      .select('current_item_index, items, status, revision')
+      .select('current_item_index, items, status, revision, total_duration_ms, workout_ratings(id)')
       .eq('workout_session_id', sessionId)
       .order('created_at', { ascending: true })
       .limit(1)
@@ -95,6 +95,9 @@ export default async function WorkoutSessionPage({ params }: { params: Promise<{
         items: (run.items as RunItem[]) ?? [],
         revision: (run.revision as number) ?? 0,
         completed,
+        elapsedMs: (run.total_duration_ms as number | null) ?? 0,
+        // One rating per run, so this embeds as an object; tolerate a list too.
+        rated: [run.workout_ratings].flat().some(Boolean),
       }
     : null
 

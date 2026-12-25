@@ -81,8 +81,10 @@ export interface TrainingOfflineStorage {
   /**
    * Moves the session's pending entries from one expected revision to another.
    * The fingerprint keeps identifying the original input so an exact retry still matches.
+   * `acknowledgedRequestId` names the change that caused the move: it is removed, not
+   * rebased, in the same transaction.
    */
-  rebasePending?(scope: TrainingOfflineRebaseScope, fromRevision: number, toRevision: number): Promise<number>
+  rebasePending?(scope: TrainingOfflineRebaseScope, fromRevision: number, toRevision: number, acknowledgedRequestId?: string): Promise<number>
   remove(userId: string, requestId: string): Promise<boolean>
   clear(scope: TrainingOfflineClearScope): Promise<number>
   acquireDrainLease(userId: string, ownerId: string, now: number, expiresAt: number): Promise<boolean>
