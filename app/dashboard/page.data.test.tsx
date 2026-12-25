@@ -6,17 +6,19 @@ type QueryResult = { data: unknown; error: unknown; count?: number | null }
 const state = vi.hoisted(() => ({
   scoreRanges: [] as Array<{ start: string; from: number; to: number }>,
   scoreErrorAt: null as number | null,
+  assessmentQueries: [] as Array<{ selected: string; isCalls: string[] }>,
 }))
 
 function query(table: string) {
   const filters = new Map<string, unknown>()
   let selected = ''
+  const isCalls: string[] = []
   let from = 0
   let to = 999
   const q = {
     select(columns: string) { selected = columns; return q },
     eq(column: string, value: unknown) { filters.set(column, value); return q },
-    is() { return q },
+    is(column: string) { isCalls.push(column); return q },
     gte(column: string, value: unknown) { filters.set(`gte:${column}`, value); return q },
     lte(column: string, value: unknown) { filters.set(`lte:${column}`, value); return q },
     lt(column: string, value: unknown) { filters.set(`lt:${column}`, value); return q },
@@ -28,6 +30,7 @@ function query(table: string) {
       : { data: null, error: { message: 'column practitioners.first_name does not exist' } },
     then(onFulfilled: (value: QueryResult) => unknown, onRejected: (reason: unknown) => unknown) {
       let result: QueryResult = { data: [], error: null, count: 0 }
+      if (table === 'assessments') state.assessmentQueries.push({ selected, isCalls })
       if (table === 'assessments' && selected === 'overall_score') {
         const start = String(filters.get('gte:created_at'))
         const isCurrentWeek = start.startsWith('2026-07-31')
@@ -70,10 +73,21 @@ describe('DashboardPage score averages', () => {
     vi.setSystemTime(new Date('2026-08-07T12:00:00.000Z'))
     state.scoreRanges.length = 0
     state.scoreErrorAt = null
+    state.assessmentQueries.length = 0
   })
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  test('keeps archived clients out of the review queue, its count and recent scans', async () => {
+    await DashboardPage()
+    const listed = state.assessmentQueries.filter((entry) => entry.selected.includes('clients!inner'))
+    expect(listed).toHaveLength(3)
+    for (const entry of listed) {
+      expect(entry.selected).toContain('archived_at')
+      expect(entry.isCalls).toContain('clients.archived_at')
+    }
   })
 
   test('uses the practitioner display name supported by the database for avatar initials', async () => {

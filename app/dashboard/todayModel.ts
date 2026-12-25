@@ -1,6 +1,7 @@
 import { bandFromGrade, type SeverityBand } from '@/components/array/severity'
 import type { SeverityChipBand } from '@/components/ui'
 import { axisDate, relativeDay, waitedFor } from '@/lib/time/relative'
+import { isOverdue } from '@/app/clients/clientRow'
 
 /** `bandFromGrade` is typed for the wider engine `SeverityBand`, but it never
  * actually returns 'info' — narrow it to what `SeverityChip` accepts. */
@@ -186,7 +187,7 @@ export function buildTodayModel({
   awaiting,
   awaitingTotal,
   recent,
-  rescan,
+  rescan: longestSinceScan,
   counts,
   now,
 }: {
@@ -197,6 +198,9 @@ export function buildTodayModel({
   counts: TodayCounts
   now: number
 }): TodayModel {
+  // The query returns whoever has waited longest, however recent that is. Only
+  // a client past the directory's overdue window is actually due.
+  const rescan = longestSinceScan && isOverdue(longestSinceScan.last_scan_at, now) ? longestSinceScan : null
   const isFirstRun = counts.activeClients === 0
 
   /* ── Needs attention: review queue first (oldest first already), then the

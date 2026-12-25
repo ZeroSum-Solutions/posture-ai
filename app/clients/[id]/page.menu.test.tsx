@@ -91,3 +91,23 @@ describe('client record actions menu', () => {
     expect(screen.queryByRole('link', { name: /Edit client/ })).toBeNull()
   })
 })
+
+describe('action bar Compare (QA-032)', () => {
+  it('is blocked with a reason when there are fewer than two scans', () => {
+    render(<ClientDetailPage initialData={seededInitialData()} />)
+
+    expect(screen.getByText('Needs two scans')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Compare' }).getAttribute('aria-disabled')).toBe('true')
+    expect(screen.queryByRole('link', { name: 'Compare' })).toBeNull()
+  })
+
+  it('opens the Compare tab when there are two scans', () => {
+    const data = seededInitialData()
+    data.assessments.push({ ...data.assessments[0], id: 'assessment-2', assessed_at: '2026-07-02T00:00:00.000Z' })
+    render(<ClientDetailPage initialData={data} />)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Compare' }))
+
+    expect(screen.getByRole('tab', { name: 'Compare' }).getAttribute('aria-selected')).toBe('true')
+  })
+})

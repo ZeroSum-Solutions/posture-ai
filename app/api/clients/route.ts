@@ -2,6 +2,7 @@ import { createSupabaseServerClient, createSupabaseServiceClient } from '@/lib/s
 import { practitionerGate } from '@/lib/auth/requirePractitioner'
 import { enforceRateLimit } from '@/lib/rate-limit'
 import { logEvent, hashUser } from '@/lib/log'
+import { isJsonObject, isValidDateOfBirth, latestDateOfBirthOnServer } from '@/lib/clients/fields'
 import {
   hashConsent,
   matchesConsentDocument,
@@ -192,11 +193,14 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
-  const { first_name, last_name, date_of_birth, sex_at_birth, height_cm, weight_kg, notes, consent_mode, signer_name, signer_relationship } = body as {
-    first_name?: string; last_name?: string; date_of_birth?: string
+  if (!isJsonObject(body)) return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+  const { first_name: rawFirstName, last_name: rawLastName, date_of_birth, sex_at_birth, height_cm, weight_kg, notes, consent_mode, signer_name, signer_relationship } = body as {
+    first_name?: unknown; last_name?: unknown; date_of_birth?: string
     sex_at_birth?: string; height_cm?: number; weight_kg?: number
     notes?: string; consent_mode?: string; signer_name?: string; signer_relationship?: string
   } & SubmittedConsentDocument
+  const first_name = typeof rawFirstName === 'string' ? rawFirstName.trim() : ''
+  const last_name = typeof rawLastName === 'string' ? rawLastName.trim() : ''
   if (!first_name || !last_name) return NextResponse.json({ error: 'first_name and last_name are required' }, { status: 400 })
 
   // Validate the optional demographics the same way PATCH /api/clients/[id] does, so
@@ -205,6 +209,9 @@ export async function POST(req: NextRequest) {
   const SEX_VALUES = ['male', 'female', 'other', 'prefer_not_to_say']
   const bad = (msg: string) => NextResponse.json({ error: msg }, { status: 400 })
   if (date_of_birth != null && typeof date_of_birth !== 'string') return bad('date_of_birth must be a string or null')
+  if (date_of_birth && !isValidDateOfBirth(date_of_birth, latestDateOfBirthOnServer())) {
+    return bad('date_of_birth must be a real date (YYYY-MM-DD) from 1900 to today')
+  }
   if (sex_at_birth != null && sex_at_birth !== '' && !(typeof sex_at_birth === 'string' && SEX_VALUES.includes(sex_at_birth))) {
     return bad('sex_at_birth must be one of male, female, other, prefer_not_to_say, or null')
   }

@@ -1,6 +1,6 @@
 'use client'
 
-import type { CSSProperties } from 'react'
+import { useSyncExternalStore, type CSSProperties } from 'react'
 import Link from 'next/link'
 import Icon from '@/components/array/Icon'
 import { Surface } from '@/components/array/Surface'
@@ -29,16 +29,22 @@ function stagger(index: number): CSSProperties {
  * holds the count, the three oldest reports and the one primary action;
  * everything below is quiet supporting rows on the canvas.
  */
+const subscribeToNothing = () => () => {}
+
+function localDateLabel(): string {
+  return new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
 export default function DashboardExperience({
   model,
-  todayLabel,
   loadError,
 }: {
   model: TodayModel
   practitionerInitials: string
-  todayLabel: string
   loadError: string | null
 }) {
+  // Only the browser knows the practitioner's date; the server render leaves it out.
+  const todayLabel = useSyncExternalStore(subscribeToNothing, localDateLabel, () => '')
   return (
     <div className="app-screen">
       <TopBar title="Today" subtitle={todayLabel} />

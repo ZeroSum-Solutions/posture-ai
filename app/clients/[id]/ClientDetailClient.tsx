@@ -132,6 +132,8 @@ function scheduleAfterPresentedFrame(callback: () => void): () => void {
 
 interface ClientWorkspaceProps {
   hasMultipleAssessments: boolean
+  /** Bumped by the action bar to open the Compare tab. */
+  compareRequest: number
   findingsPanel: ReactNode
   comparePanel: ReactNode
   detailsPanel: ReactNode
@@ -140,6 +142,7 @@ interface ClientWorkspaceProps {
 
 const ClientWorkspace = memo(function ClientWorkspace({
   hasMultipleAssessments,
+  compareRequest,
   findingsPanel,
   comparePanel,
   detailsPanel,
@@ -152,6 +155,11 @@ const ClientWorkspace = memo(function ClientWorkspace({
     ? ['findings', 'compare', 'details']
     : ['findings', 'details']
   const [activeTab, setActiveTab] = useState<Tab>('findings')
+  const [handledCompareRequest, setHandledCompareRequest] = useState(compareRequest)
+  if (compareRequest !== handledCompareRequest) {
+    setHandledCompareRequest(compareRequest)
+    setActiveTab('compare')
+  }
   const [renderedTabs, setRenderedTabs] = useState<ReadonlySet<Tab>>(
     () => new Set<Tab>(['findings']),
   )
@@ -281,6 +289,7 @@ function ClientDetailRoute({
   const [menuOpen, setMenuOpen] = useState(false)
   const [historyExpanded, setHistoryExpanded] = useState(false)
   const [workspaceExpanded, setWorkspaceExpanded] = useState(false)
+  const [compareRequest, setCompareRequest] = useState(0)
   const menuContainerRef = useRef<HTMLDivElement>(null)
   const menuToggleRef = useRef<HTMLButtonElement>(null)
   // Compare selectors: older = "before", newer = "after"
@@ -893,6 +902,7 @@ function ClientDetailRoute({
           <div id="client-workspace-content" hidden={!workspaceExpanded} className={styles.disclosureContent}>
             <ClientWorkspace
           hasMultipleAssessments={hasMultipleAssessments}
+          compareRequest={compareRequest}
           findingsPanel={(
             <RetainedFindingsTrend assessments={findingsAssessments} />
           )}
@@ -1003,10 +1013,14 @@ function ClientDetailRoute({
           New scan
         </Button>
         <Button
-          href="#client-workspace"
+          href={hasMultipleAssessments ? '#client-workspace' : undefined}
+          disabledReason={hasMultipleAssessments ? undefined : 'Needs two scans'}
           variant="secondary"
           icon="square-transfer-horizontal-linear"
-          onClick={() => setWorkspaceExpanded(true)}
+          onClick={() => {
+            setWorkspaceExpanded(true)
+            setCompareRequest((count) => count + 1)
+          }}
         >
           Compare
         </Button>

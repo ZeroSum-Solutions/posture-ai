@@ -77,31 +77,35 @@ export default async function DashboardPage() {
       endInclusive: false,
     }),
     // The queue: scored but unsigned, oldest first — the button commits to the
-    // head of this list. !inner + deleted_at drops tombstoned clients (QA-001).
+    // head of this list. !inner + deleted_at drops tombstoned clients (QA-001),
+    // and archived_at drops clients the directory no longer lists.
     supabase
       .from('assessments')
-      .select('id, client_id, created_at, clients!inner(first_name, last_name, deleted_at), assessment_findings(count)')
+      .select('id, client_id, created_at, clients!inner(first_name, last_name, deleted_at, archived_at), assessment_findings(count)')
       .eq('practitioner_id', user.id)
       .eq('status', 'complete')
       .eq('practitioner_approved', false)
       .is('clients.deleted_at', null)
+      .is('clients.archived_at', null)
       .order('created_at', { ascending: true })
       // "Needs attention" shows at most 3 rows total, shared with the re-scan
       // reminder (DESIGN.md › Today) — no need to fetch a 4th.
       .limit(3),
     supabase
       .from('assessments')
-      .select('id, clients!inner(deleted_at)', { count: 'exact', head: true })
+      .select('id, clients!inner(deleted_at, archived_at)', { count: 'exact', head: true })
       .eq('practitioner_id', user.id)
       .eq('status', 'complete')
       .eq('practitioner_approved', false)
-      .is('clients.deleted_at', null),
+      .is('clients.deleted_at', null)
+      .is('clients.archived_at', null),
     supabase
       .from('assessments')
-      .select('id, overall_grade, created_at, practitioner_approved, clients!inner(first_name, last_name, deleted_at)')
+      .select('id, overall_grade, created_at, practitioner_approved, clients!inner(first_name, last_name, deleted_at, archived_at)')
       .eq('practitioner_id', user.id)
       .eq('status', 'complete')
       .is('clients.deleted_at', null)
+      .is('clients.archived_at', null)
       .order('created_at', { ascending: false })
       // "Recent scans" shows at most 3 rows (DESIGN.md › Today).
       .limit(3),
@@ -197,7 +201,6 @@ export default async function DashboardPage() {
     <DashboardExperience
       model={model}
       practitionerInitials={practitionerInitials}
-      todayLabel={new Date(now).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
       loadError={loadError}
     />
   )

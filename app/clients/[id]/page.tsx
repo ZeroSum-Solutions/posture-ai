@@ -1,9 +1,10 @@
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { practitionerGate } from '@/lib/auth/requirePractitioner'
 import {
   CLIENT_ASSESSMENT_LIST_SCOPE,
   clientAssessmentHistoryFilterKey,
 } from '@/lib/clients/assessment-history'
+import { isUuid } from '@/lib/clients/fields'
 import { hashResource, hashUser, logEvent } from '@/lib/log'
 import { canonicalizeKeysetTimestamp, finalizeKeysetPage } from '@/lib/pagination/keyset'
 import { getConsentStatus } from '@/lib/consent/record'
@@ -77,7 +78,7 @@ async function loadInitialClientDetail(id: string): Promise<ClientDetailInitialD
     })
     return null
   }
-  if (!clientResult.data) redirect('/clients')
+  if (!clientResult.data) notFound()
 
   const filterKey = clientAssessmentHistoryFilterKey({
     clientId: id,
@@ -125,6 +126,7 @@ export default async function ClientDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  if (!isUuid(id)) notFound()
   const initialData = await loadInitialClientDetail(id)
   return <ClientDetailClient initialData={initialData} />
 }
