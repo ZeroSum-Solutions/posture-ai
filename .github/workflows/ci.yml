@@ -14,10 +14,12 @@ permissions:
 
 # Everything runs side by side. Browser specs are split across runners by the
 # durations in e2e/shard-timings.json (see scripts/e2e-shards.mjs).
+# Ubuntu is pinned: Playwright 1.60 has no browser builds for the 26.04 image
+# that `ubuntu-latest` now selects.
 jobs:
   checks:
     name: Lint, typecheck, engine
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -39,7 +41,7 @@ jobs:
 
   build:
     name: Production build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -52,7 +54,7 @@ jobs:
 
   unit:
     name: Unit tests ${{ matrix.shard }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -71,7 +73,7 @@ jobs:
 
   contracts:
     name: Database contracts (local Supabase stack)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -100,7 +102,7 @@ jobs:
 
   e2e:
     name: E2E ${{ matrix.id }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
