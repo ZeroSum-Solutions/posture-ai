@@ -11,6 +11,7 @@ import { safeNextPath } from '@/lib/auth/safe-next'
 import type { CaptureSlotKey, CaptureSlot, SlotStatus, Captures } from './types'
 import { REQUIRED_SLOTS, SLOT_LABEL, slotToDomain, emptySlot, isCaptured } from './types'
 import { analyzeCaptureFrames } from './analyzeFrames'
+import { errorCopy, UserFacingError } from './userFacingError'
 import { captureImageFromDataUrl, saveCaptureImages } from './saveCaptureImages'
 import type { AnalysisProgress } from './analyzeFrames'
 import { revokeStaleUrls } from '@/lib/capture/object-urls'
@@ -841,14 +842,15 @@ export function NewAssessmentWizard({ operationMode = 'governed' }: { operationM
       })
 
       if (!response.ok) {
-        const err = await response.json()
+        const err = await response.json().catch(() => ({})) as { error?: string }
         setProcessingError(err.error || 'Failed to create assessment.')
         submissionGuard.release(attempt)
         setSubmitting(false)
         return
       }
 
-      const data = await response.json()
+      const data = await response.json().catch(() => null)
+      if (!data) throw new Error('The assessment response was not readable.')
       if (data.status === 'failed') {
         setProcessingError(data.error || 'Scoring failed. Please retry this submission.')
         submissionGuard.release(attempt)
@@ -879,9 +881,7 @@ export function NewAssessmentWizard({ operationMode = 'governed' }: { operationM
         setProcessingError('Posture processing timed out after 90 seconds. Return to the photos and try again.')
       } else {
         console.error('[wizard] Fetch error:', err)
-        setProcessingError(err instanceof Error && err.message
-          ? err.message
-          : 'Network or posture-model error. Please try again.')
+        setProcessingError(errorCopy(err, 'Network or posture-model error. Please try again.'))
       }
     } finally {
       window.clearTimeout(control.timeoutId)
@@ -977,7 +977,7 @@ export function NewAssessmentWizard({ operationMode = 'governed' }: { operationM
     )
     try {
       if (!screeningNotice.document) {
-        throw new Error(screeningNotice.error || 'The required screening notice is still loading.')
+        throw new UserFacingError(screeningNotice.error || 'The required screening notice is still loading.')
       }
       const response = await fetch(`/api/consent?client_id=${encodeURIComponent(consentClient.id)}`, {
         cache: 'no-store',
@@ -990,7 +990,7 @@ export function NewAssessmentWizard({ operationMode = 'governed' }: { operationM
         error?: string
       }
       if (!isCurrentSelection()) return
-      if (!response.ok) throw new Error(decision.error || 'Could not verify consent.')
+      if (!response.ok) throw new UserFacingError(decision.error || 'Could not verify consent.')
       if (!decision.captureAllowed) {
         setShowConsentForm(true)
         setAgeGateError(decision.reason ?? 'This client is not eligible for screening yet.')
@@ -1001,9 +1001,8 @@ export function NewAssessmentWizard({ operationMode = 'governed' }: { operationM
     } catch (caught) {
       if ((caught as Error)?.name === 'AbortError' || !isCurrentSelection()) return
       setShowConsentForm(false)
-      setAgeGateError(caught instanceof Error && caught.message
-        ? caught.message
-        : 'Could not verify consent. Refresh and try again.')
+      console.error('[wizard] consent check error:', caught)
+      setAgeGateError(errorCopy(caught, 'Could not verify consent. Refresh and try again.'))
     } finally {
       if (consentRequestVersion.current === requestVersion) {
         consentRequestController.current = null

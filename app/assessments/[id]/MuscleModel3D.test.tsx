@@ -50,6 +50,19 @@ afterEach(() => {
 })
 
 describe('MuscleModel3D (posture map workspace)', () => {
+  it('says the map is unavailable at once when WebGL2 cannot start, and re-probes on retry (QA-026)', () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    render(<MuscleModel3D findings={findings} findingOptions={options} />)
+    expect(screen.getByRole('alert').textContent).toMatch(/3D view did not load/)
+    expect(screen.queryByTitle('Interactive 3D anatomy model')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Open interactive 3D anatomy/ })).toBeNull()
+    getContext.mockReturnValue({ getExtension: () => null } as never)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(frameEl()).toBeTruthy()
+    getContext.mockRestore()
+  })
+
   it('keeps the model uncovered: one box under it holds the controls, readout and credit', () => {
     render(<MuscleModel3D findings={findings} findingOptions={options} />)
     const frame = frameEl()

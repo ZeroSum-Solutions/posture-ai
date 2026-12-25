@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import performanceBudget from '../../docs/qa/performance-budgets.json'
+import { POSE_FAILED_MESSAGE } from './pose-readiness'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -186,7 +187,7 @@ describe('live backend telemetry', () => {
       timestampMs: 10,
       currentTime: 0.1,
     })).resolves.toBeNull()
-    expect(backend.liveReadiness()).toMatchObject({ phase: 'failed', message: 'detect crashed' })
+    expect(backend.liveReadiness()).toMatchObject({ phase: 'failed', message: POSE_FAILED_MESSAGE })
 
     await expect(backend.startLiveBackend()).resolves.toEqual({ ok: true, delegate: 'gpu' })
     expect(RuntimeWorker.instances).toBe(2)

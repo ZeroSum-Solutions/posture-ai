@@ -16,6 +16,7 @@ import {
   mapLandmarks,
 } from './pose-model'
 import {
+  POSE_FAILED_MESSAGE,
   readinessMessage,
   type PoseBackendStartResult,
   type PoseDelegate,
@@ -172,7 +173,8 @@ async function getLandmarker(): Promise<ResidentLandmarker> {
     })().catch((err) => {
       landmarkerPromise = null // allow retry on next attempt
       const code = err instanceof PoseOperationError ? err.code : 'gpu_and_cpu_failed'
-      publishReadiness(readinessMessage('failed', 'image', null, errorMessage(err)))
+      console.error('[pose] model failed to start:', errorMessage(err))
+      publishReadiness(readinessMessage('failed', 'image', null, POSE_FAILED_MESSAGE))
       if (code === 'timeout') {
         throw new PoseOperationError(errorMessage(err), 'timeout')
       }
@@ -348,7 +350,8 @@ async function detectPoseUncached(
     const failure = error instanceof PoseOperationError
       ? error
       : new PoseOperationError(`Pose detection failed: ${errorMessage(error)}`, code)
-    publishReadiness(readinessMessage('failed', 'image', delegate, failure.message))
+    console.error('[pose] detection failed:', failure.message)
+    publishReadiness(readinessMessage('failed', 'image', delegate, POSE_FAILED_MESSAGE))
     // A detector that timed out or threw is not trusted for another frame. Drop
     // it so retry constructs a clean backend without a page reload.
     await closeLandmarker()
