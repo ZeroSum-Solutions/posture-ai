@@ -1,11 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { localSupabaseKey } from './ci-e2e-prepare.mjs'
+import { localSupabaseKey, run } from './ci-e2e-prepare.mjs'
 import { buildStamp } from './e2e-build.mjs'
 import { packShards, parseShard, specFilter, specsFromListing } from './e2e-shards.mjs'
 
 const workflow = readFileSync(join(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8')
+
+describe('CI setup steps', () => {
+  it('stops a stalled step, children included, instead of waiting forever', async () => {
+    const started = Date.now()
+    await expect(run('Stalled pull', 'sh', ['-c', 'sleep 30 & wait'], { limitSeconds: 1 }))
+      .rejects.toThrow('stopped at the 1s limit')
+    expect(Date.now() - started).toBeLessThan(10_000)
+  })
+})
 
 describe('e2e shards', () => {
   it('runs every spec exactly once and balances by duration', () => {

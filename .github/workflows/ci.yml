@@ -12,6 +12,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # The Supabase CLI's default registry throttles parallel anonymous pulls.
+  SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
+
 # Everything runs side by side. Browser specs are split across runners by the
 # durations in e2e/shard-timings.json (see scripts/e2e-shards.mjs).
 # Ubuntu is pinned: Playwright 1.60 has no browser builds for the 26.04 image

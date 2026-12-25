@@ -12,7 +12,6 @@ import { spawn } from 'node:child_process'
 import { createHmac } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { BUILD_STAMP_PATH, buildEnvironment, buildStamp } from './e2e-build.mjs'
 
@@ -25,32 +24,59 @@ export function localSupabaseKey(role) {
   return `${body}.${createHmac('sha256', LOCAL_JWT_SECRET).update(body).digest('base64url')}`
 }
 
-function run(label, command, args, env = process.env) {
+// Every step here can stall on a registry or mirror, so none may wait forever.
+export function run(label, command, args, { env = process.env, limitSeconds = 300 } = {}) {
   const started = Date.now()
   return new Promise((resolve, reject) => {
     const chunks = []
-    const child = spawn(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'] })
+    // Its own process group, so a timeout also ends the children of `npx`.
+    const child = spawn(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      process.kill(-child.pid, 'SIGKILL')
+    }, limitSeconds * 1000)
     child.stdout.on('data', (chunk) => chunks.push(chunk))
     child.stderr.on('data', (chunk) => chunks.push(chunk))
-    child.on('error', reject)
+    child.on('error', (error) => {
+      clearTimeout(timer)
+      reject(error)
+    })
     child.on('close', (code) => {
+      clearTimeout(timer)
       const seconds = Math.round((Date.now() - started) / 1000)
-      process.stdout.write(`::group::${label} (${seconds}s, exit ${code})\n${Buffer.concat(chunks)}\n::endgroup::\n`)
+      const result = timedOut ? `stopped at the ${limitSeconds}s limit` : `exit ${code}`
+      process.stdout.write(`::group::${label} (${seconds}s, ${result})\n${Buffer.concat(chunks)}\n::endgroup::\n`)
       if (code === 0) resolve()
-      else reject(new Error(`${label} failed with exit code ${code}`))
+      else reject(new Error(`${label} failed: ${result}`))
     })
   })
 }
 
+// GitHub's registry first: this many runners pulling from the CLI's default
+// (public.ecr.aws) at once exceeds its anonymous data limit. The default stays
+// as the fallback.
+const IMAGE_REGISTRIES = ['ghcr.io', 'public.ecr.aws', 'ghcr.io']
+
 async function startSupabase() {
-  for (let attempt = 1; ; attempt += 1) {
+  for (const [index, registry] of IMAGE_REGISTRIES.entries()) {
     try {
-      return await run(`Start local Supabase, attempt ${attempt}`, 'npx', ['supabase', 'start', '-x', UNUSED_SERVICES])
+      return await run(`Start local Supabase from ${registry}`, 'npx', ['supabase', 'start', '-x', UNUSED_SERVICES], {
+        env: { ...process.env, SUPABASE_INTERNAL_IMAGE_REGISTRY: registry },
+        limitSeconds: 180,
+      })
     } catch (error) {
-      if (attempt >= 3) throw error
-      await sleep(attempt * 15_000)
+      if (index === IMAGE_REGISTRIES.length - 1) throw error
+      await run('Clear the partial stack', 'npx', ['supabase', 'stop', '--no-backup'], { limitSeconds: 60 }).catch(() => {})
     }
   }
+}
+
+async function installBrowsers(browsers) {
+  const install = () => run(
+    'Install browsers', 'npx', ['playwright', 'install', '--with-deps', '--only-shell', ...browsers], { limitSeconds: 150 },
+  )
+  await install().catch(install)
 }
 
 async function build() {
@@ -60,7 +86,7 @@ async function build() {
     serviceRoleKey: localSupabaseKey('service_role'),
   }
   await run('Copy MediaPipe assets', 'node', ['scripts/copy-mediapipe-wasm.mjs'])
-  await run('Build the app', 'npx', ['next', 'build'], buildEnvironment(process.env, target))
+  await run('Build the app', 'npx', ['next', 'build'], { env: buildEnvironment(process.env, target) })
   writeFileSync(BUILD_STAMP_PATH, buildStamp(process.env, target))
 }
 
@@ -70,7 +96,7 @@ async function main() {
   await Promise.all([
     startSupabase(),
     build(),
-    run('Install browsers', 'npx', ['playwright', 'install', '--with-deps', '--only-shell', ...browsers]),
+    installBrowsers(browsers),
   ])
 }
 
