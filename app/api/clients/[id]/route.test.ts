@@ -26,7 +26,14 @@ vi.mock('@/lib/supabase/server', () => ({
       from: () => query,
     }
   },
-  createSupabaseServiceClient: () => ({ rpc: state.rpc }),
+  createSupabaseServiceClient: () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const write: any = {}
+    for (const method of ['select', 'eq', 'is', 'update']) write[method] = () => write
+    write.maybeSingle = async () => ({ data: { deleted_at: null }, error: null })
+    write.single = async () => ({ data: { id: 'client' }, error: null })
+    return { rpc: state.rpc, from: () => write }
+  },
 }))
 vi.mock('@/lib/auth/requirePractitioner', () => ({ practitionerGate: async () => null }))
 vi.mock('@/lib/rate-limit', () => ({
@@ -40,7 +47,7 @@ vi.mock('@/lib/log', () => ({
   logEvent: state.logEvent,
 }))
 
-import { DELETE, GET } from './route'
+import { DELETE, GET, PATCH } from './route'
 
 const clientId = '20000000-0000-4000-8000-000000000001'
 
@@ -257,5 +264,43 @@ describe('GET /api/clients/[id]', () => {
     })
     expect(response.status).toBe(500)
     expect(JSON.stringify(state.logEvent.mock.calls)).not.toContain('connection failure')
+  })
+})
+
+describe('PATCH /api/clients/[id] field validation (QA-024)', () => {
+  const patch = (body: unknown) => PATCH(new NextRequest(`http://localhost/api/clients/${clientId}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  }), { params: Promise.resolve({ id: clientId }) })
+
+  test.each([
+    ['date_of_birth', '2999-99-99'],
+    ['date_of_birth', 'not-a-date'],
+    ['date_of_birth', '2999-01-01'],
+    ['date_of_birth', '1990-02-30'],
+    ['date_of_birth', '1899-12-31'],
+    ['archived_at', 'x'],
+    ['archived_at', 'infinity'],
+  ])('rejects %s %s with 400', async (field, value) => {
+    state.user = { id: '10000000-0000-4000-8000-000000000001' }
+    const response = await patch({ [field]: value })
+    expect(response.status).toBe(400)
+    expect((await response.json()).error).toContain(field)
+  })
+
+  test('rejects a null JSON body with 400', async () => {
+    state.user = { id: '10000000-0000-4000-8000-000000000001' }
+    expect((await patch(null)).status).toBe(400)
+  })
+
+  test.each([
+    { date_of_birth: '1990-05-15' },
+    { date_of_birth: '' },
+    { archived_at: new Date().toISOString() },
+    { archived_at: null },
+  ])('accepts %o', async (body) => {
+    state.user = { id: '10000000-0000-4000-8000-000000000001' }
+    expect((await patch(body)).status).toBe(200)
   })
 })

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
 import ClientForm from './ClientForm'
 
@@ -32,5 +32,19 @@ describe('ClientForm prototype operation', () => {
     })))
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('signer_name')
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('legal_document_id')
+  })
+})
+
+describe('ClientForm date of birth (QA-024)', () => {
+  test.each(['2099-01-01', '1899-12-31'])('refuses %s without submitting', async (dateOfBirth) => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    render(<ClientForm mode="edit" initial={{ first_name: 'Ada', last_name: 'Lovelace' }} cancelHref="/clients" onSubmit={onSubmit} />)
+    const input = screen.getByLabelText(/Date of Birth/i) as HTMLInputElement
+    expect(input.max).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    fireEvent.change(input, { target: { value: dateOfBirth } })
+    fireEvent.submit(screen.getByRole('form', { name: 'Edit client form' }))
+    expect(await screen.findByText(/valid date of birth/i)).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+    cleanup()
   })
 })

@@ -2,6 +2,7 @@ import { createSupabaseServerClient, createSupabaseServiceClient } from '@/lib/s
 import { practitionerGate } from '@/lib/auth/requirePractitioner'
 import { enforceRateLimit, enforceRateLimitStrict } from '@/lib/rate-limit'
 import { logEvent, hashResource, hashUser } from '@/lib/log'
+import { isIsoTimestamp, isJsonObject, isValidDateOfBirth, latestDateOfBirthOnServer } from '@/lib/clients/fields'
 import { drainStorageDeletionOutbox } from '@/lib/privacy/storageDeletion'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -60,6 +61,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
 
   let body: Record<string, unknown> = {}
   try { body = await req.json() } catch { /* empty body ok */ }
+  if (!isJsonObject(body)) return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
 
   const SEX_VALUES = ['male', 'female', 'other', 'prefer_not_to_say']
   const bad = (msg: string) => NextResponse.json({ error: msg }, { status: 400 })
@@ -67,7 +69,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
   const updates: Record<string, unknown> = {}
 
   // archived_at: archive / restore (string ISO timestamp or null)
-  if (body.archived_at !== undefined) updates.archived_at = body.archived_at
+  if (body.archived_at !== undefined) {
+    const v = body.archived_at
+    if (v !== null && !isIsoTimestamp(v)) return bad('archived_at must be an ISO timestamp or null')
+    updates.archived_at = v
+  }
 
   // first_name / last_name are NOT NULL — if provided they must be non-empty
   for (const k of ['first_name', 'last_name'] as const) {
@@ -85,6 +91,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
       if (v !== null && typeof v !== 'string') return bad(`${k} must be a string or null`)
       updates[k] = v === '' ? null : v
     }
+  }
+  if (typeof updates.date_of_birth === 'string' && !isValidDateOfBirth(updates.date_of_birth, latestDateOfBirthOnServer())) {
+    return bad('date_of_birth must be a real date (YYYY-MM-DD) from 1900 to today')
   }
 
   // sex_at_birth: nullable enum

@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import LegalDocumentView from '@/components/LegalDocumentView'
 import useLegalDocument from '@/components/useLegalDocument'
 import {
@@ -13,6 +13,7 @@ import {
   Textarea,
 } from '@/components/ui'
 import { inchesToCm, cmToInches, poundsToKg, kgToPounds, round1 } from '@/lib/units'
+import { isValidDateOfBirth, localToday, MIN_DATE_OF_BIRTH } from '@/lib/clients/fields'
 import { safeNextPath } from '@/lib/auth/safe-next'
 import styles from './ClientForm.module.css'
 import type { OperationMode } from '@/lib/prototype/runtime'
@@ -102,6 +103,11 @@ export default function ClientForm({
   const [initialForm] = useState(() => form)
   const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm)
 
+  // Set after mount: "today" is the browser's local date, which the server render cannot know.
+  useEffect(() => {
+    if (dobRef.current) dobRef.current.max = localToday()
+  }, [])
+
   const heightUnit = unitSystem === 'us' ? 'in' : 'cm'
   const weightUnit = unitSystem === 'us' ? 'lb' : 'kg'
   const heightPlaceholder = unitSystem === 'us' ? 'e.g. 69' : 'e.g. 175'
@@ -154,8 +160,11 @@ export default function ClientForm({
     if (!form.last_name.trim()) {
       errors.last_name = 'Last name is required.'
     }
-    // Date validation: check browser validity API for invalid dates
-    if (dobRef.current && dobRef.current.value !== '' && !dobRef.current.validity.valid) {
+    // The form is noValidate, so check partial input (validity) and the range here.
+    if (
+      dobRef.current?.validity.badInput
+      || (form.date_of_birth !== '' && !isValidDateOfBirth(form.date_of_birth, localToday()))
+    ) {
       errors.date_of_birth = 'Please enter a valid date of birth (e.g. 1990-05-15).'
     }
     if (form.height !== '' && parseFloat(form.height) < 0) {
@@ -256,6 +265,7 @@ export default function ClientForm({
           ref={dobRef}
           label="Date of Birth"
           type="date"
+          min={MIN_DATE_OF_BIRTH}
           value={form.date_of_birth}
           onChange={handleChange}
           style={{ colorScheme: 'dark' }}
