@@ -60,6 +60,10 @@ historical or generated descriptions; the code wins where they differ.
   only, after authentication, and every query filters by
   `practitioner_id` (also on joined parents). Never accept an owner id from the
   request body. `app/api/captures/[id]/image/route.ts` is a good model.
+- **Training routes** (`app/api/training/`) mostly use `trainingRequestContext` in
+  `lib/training/persistence/request-context.ts` (athlete or practitioner, AAL2);
+  database RPCs enforce ownership. Never take an actor id from the request.
+  Invitation completion and privacy erasure have their own checks; read them.
 - **Deleted clients** (`deleted_at`) are invisible everywhere. **Archived
   clients** (`archived_at`) get no new records or public exposure. Filter both
   where they apply; database guards back this up.
