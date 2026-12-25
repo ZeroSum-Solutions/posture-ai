@@ -2,12 +2,15 @@ import { createSupabaseServerClient, createSupabaseServiceClient } from '@/lib/s
 import { practitionerGate } from '@/lib/auth/requirePractitioner'
 import { enforceRateLimit, enforceRateLimitStrict } from '@/lib/rate-limit'
 import { logEvent, hashResource, hashUser } from '@/lib/log'
+import { isIsoTimestamp, isJsonObject, isValidDateOfBirth, latestDateOfBirthOnServer } from '@/lib/clients/fields'
 import { drainStorageDeletionOutbox } from '@/lib/privacy/storageDeletion'
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 interface Params { id: string }
 const NO_STORE = { 'Cache-Control': 'private, no-store, max-age=0' }
+/** How long an erasure response waits for storage before reporting it pending. */
+const STORAGE_DRAIN_WAIT_MS = 4000
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<Params> }) {
   const { id } = await params
@@ -60,6 +63,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
 
   let body: Record<string, unknown> = {}
   try { body = await req.json() } catch { /* empty body ok */ }
+  if (!isJsonObject(body)) return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
 
   const SEX_VALUES = ['male', 'female', 'other', 'prefer_not_to_say']
   const bad = (msg: string) => NextResponse.json({ error: msg }, { status: 400 })
@@ -67,7 +71,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
   const updates: Record<string, unknown> = {}
 
   // archived_at: archive / restore (string ISO timestamp or null)
-  if (body.archived_at !== undefined) updates.archived_at = body.archived_at
+  if (body.archived_at !== undefined) {
+    const v = body.archived_at
+    if (v !== null && !isIsoTimestamp(v)) return bad('archived_at must be an ISO timestamp or null')
+    updates.archived_at = v
+  }
 
   // first_name / last_name are NOT NULL — if provided they must be non-empty
   for (const k of ['first_name', 'last_name'] as const) {
@@ -85,6 +93,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
       if (v !== null && typeof v !== 'string') return bad(`${k} must be a string or null`)
       updates[k] = v === '' ? null : v
     }
+  }
+  if (typeof updates.date_of_birth === 'string' && !isValidDateOfBirth(updates.date_of_birth, latestDateOfBirthOnServer())) {
+    return bad('date_of_birth must be a real date (YYYY-MM-DD) from 1900 to today')
   }
 
   // sex_at_birth: nullable enum
@@ -213,11 +224,20 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<Par
 
   let externalStatus = result.external_deletion_status ?? 'complete'
   if (externalStatus === 'pending' && result.receipt_id) {
-    const drained = await drainStorageDeletionOutbox(service, { receiptId: result.receipt_id })
+    // Never rejects, and never holds the receipt hostage to a stalled storage
+    // call: the outbox lease retries whatever this drain does not finish.
+    const drain = drainStorageDeletionOutbox(service, { receiptId: result.receipt_id }).catch(() => null)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const drained = await Promise.race([
+      drain,
+      new Promise<'timeout'>((resolve) => { timer = setTimeout(() => resolve('timeout'), STORAGE_DRAIN_WAIT_MS) }),
+    ])
+    clearTimeout(timer)
+    if (drained === 'timeout') after(drain)
     // The receipt is the authority. A replay may claim only the final due job
     // while earlier jobs are already complete, so comparing this drain's claim
     // count with the lifetime enqueue count would incorrectly remain pending.
-    externalStatus = drained.receiptStatus ?? 'pending'
+    externalStatus = drained === 'timeout' ? 'pending' : drained?.receiptStatus ?? 'pending'
   }
 
   logEvent({

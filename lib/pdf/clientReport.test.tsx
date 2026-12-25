@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
+import path from 'node:path'
 import React from 'react'
+// @ts-expect-error fontkit (react-pdf's own font engine) ships no types
+import { openSync } from 'fontkit'
 import { renderToBuffer } from '@react-pdf/renderer'
 import { ClientReport } from './clientReport'
 import { buildProgramFrom } from '../program/buildProgram'
@@ -159,5 +162,41 @@ describe('ClientReport renders (smoke)', () => {
     expect(text).toContain(`Version ${legalNotice.version}`)
     expect(text).toContain(`Effective ${legalNotice.effectiveAt}`)
     expect(text).toContain('NON-PRODUCTION LEGAL FIXTURE — TEST USE ONLY')
+  })
+})
+
+const faces = ['Regular', 'Bold', 'Italic'].map(
+  (face) => openSync(path.join(process.cwd(), `lib/pdf/fonts/NotoSans-${face}.ttf`)) as { hasGlyphForCodePoint(code: number): boolean },
+)
+const missingGlyphs = (text: string) =>
+  [...text].filter((c) => c !== '\n' && !faces.every((face) => face.hasGlyphForCodePoint(c.codePointAt(0)!)))
+
+describe('ClientReport glyph coverage', () => {
+  it('embeds a font with a glyph for every character, including non-WinAnsi names', async () => {
+    const comparison = buildClientComparison({
+      priorDateStr: '03 Jun 2026',
+      current: { grade: 'B', score: 40, scoringEngineVersion: VERSION, assessedAt: '2026-06-28' },
+      prior: { grade: 'C', score: 60, scoringEngineVersion: VERSION, assessedAt: '2026-06-03' },
+      currentFindings: [{ key: 'forward_head_posture', severityPct: 50 }],
+      priorFindings: [{ key: 'forward_head_posture', severityPct: 78 }],
+    })
+    const props = {
+      clientName: 'Łukasz Żółć',
+      practitioner: 'Ελένη Кузнецова Nguyễn',
+      dateStr: '28 Jun 2026',
+      report: { ...program, positives: ['Knees'] },
+      comparison,
+      legalNotice,
+    }
+    const text = renderedText(ClientReport(props))
+
+    expect(text).toContain('\u221220.0 score points')
+    expect(text).toContain('\u221228.0 percentage points')
+    expect(missingGlyphs(text)).toEqual([])
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const pdf = Buffer.from(await renderToBuffer(<ClientReport {...props} /> as any)).toString('latin1')
+    expect(pdf).toContain('NotoSans')
+    expect(pdf).not.toContain('Helvetica')
   })
 })

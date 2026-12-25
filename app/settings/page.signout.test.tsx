@@ -33,6 +33,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 import SettingsPage from './page'
+import { ToastProvider } from '@/components/ui/Toast'
 
 function mockFetch(signOutImpl: () => Promise<{ ok: boolean }>) {
   return vi.fn((url: string) => {
@@ -80,7 +81,7 @@ describe('SettingsPage sign-out', () => {
   // the row then its "Yes, sign out" confirm button exercises the same
   // performSignOut() path the old single-click submit button did.
   async function renderSettled() {
-    render(<SettingsPage />)
+    render(<SettingsPage />, { wrapper: ToastProvider })
     const row = await screen.findByRole('button', { name: 'Sign Out' })
     fireEvent.click(row)
     return screen.findByRole('button', { name: 'Yes, sign out' })

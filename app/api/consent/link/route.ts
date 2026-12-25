@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   }
   const document = snapshotLegalDocument(legalResolution.document)
 
-  const { data: client } = await supabase
+  const { data: client, error: clientError } = await supabase
     .from('clients')
     .select('id')
     .eq('id', clientId)
@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
     .is('deleted_at', null)
     .is('archived_at', null)
     .maybeSingle()
+  if (clientError) return NextResponse.json({ error: 'Failed to load client.' }, { status: 500 })
   if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 })
   // The consent_tokens_reject_deleted_client trigger is the race-safe hard guard;
   // this check just gives a clean 404 in the common (already-deleted) case.

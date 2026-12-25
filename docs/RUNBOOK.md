@@ -9,7 +9,7 @@ Last updated: 2026-09-08 (demo release preparation; provider deployment verified
 |---|---|---|
 | Production app | https://posture-ai-ivory.vercel.app | Vercel project `posture-ai`, team `devin-wiggins-projects` |
 | Production DB | Supabase `posture-ai` (`dhrkezfypzutiwtmcmof`, us-west-1) | **Zerosumsolutions-Projects Pro org** (`zljkaiwwkbpeyjsblwyb`) |
-| Repo | github.com/ZeroSum-Solutions/posture-ai (private) | Owning Git remote. The current Vercel project's stored Git link still identifies `wiggdevin/posture-ai`, so pushes and PRs are not authoritative deployment evidence. |
+| Repo | github.com/ZeroSum-Solutions/posture-ai (public) | Owning Git remote. The current Vercel project's stored Git link still identifies `wiggdevin/posture-ai`, so pushes and PRs are not authoritative deployment evidence. |
 | Local dev DB | `npx supabase start` (Docker) | migrations auto-applied; same stack CI uses |
 
 Credentials: ZS Vault. `SUPABASE_ACCESS_TOKEN` (Management API, sees all orgs),
@@ -31,6 +31,10 @@ credential names and verified scopes, but never their values.
 | `NEXT_PUBLIC_SITE_URL` | prod/preview/dev | Canonical public origin; production must be `https://posture-ai-ivory.vercel.app` |
 | `SUPABASE_SERVICE_ROLE_KEY` | prod/preview only | Server-only; never client-bundled |
 | `CRON_SECRET` | prod/preview only | Vercel bearer secret for the daily privacy-maintenance route; required or the route returns 503 |
+| `POSTURE_ASSISTANT_ENABLED` | server only; unset (off) | In-app assistant switch; only the exact value `1` turns it on. See `docs/ASSISTANT.md` before enabling |
+| `POSTURE_ASSISTANT_PROVIDER` | server only | `openrouter` or `deepseek`; anything else keeps the assistant off |
+| `POSTURE_ASSISTANT_API_KEY` | server only, secret | Provider key used only by the assistant; blank keeps it off |
+| `POSTURE_ASSISTANT_MODEL` | server only | Provider model id; blank keeps it off |
 | `POSTURE_TEST_MODE_ENABLED` | **never in production** | Server gate for fixture scoring; set to `1` only by the e2e runner/CI |
 | `NEXT_PUBLIC_POSE_MODEL` | optional | `lite` (default) or `full` MediaPipe model |
 | `NEXT_PUBLIC_SHOW_UNREVIEWED_CONTENT` | unused | No effect since the clinical-content gate was removed (2026-10-01); safe to delete |

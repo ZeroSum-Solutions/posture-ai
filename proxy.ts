@@ -325,7 +325,17 @@ export async function proxy(request: NextRequest) {
 
   // This is the only protected corridor before governed acceptance. The API
   // independently repeats admission and verifies the exact submitted snapshots.
-  if (isLegalAcceptanceCorridor(pathname)) return supabaseResponse
+  if (isLegalAcceptanceCorridor(pathname)) {
+    // An accepted practitioner must not be asked to agree again. 'required' and
+    // 'unavailable' stay on the page, which avoids a redirect loop.
+    if (
+      pathname === '/onboarding' &&
+      await practitionerLegalAcceptanceStatus(supabase, user.id) === 'current'
+    ) {
+      return withApplicationCsp(redirectWithAuthCookies(request, '/dashboard', refreshedCookies))
+    }
+    return supabaseResponse
+  }
 
   const legalStatus = await practitionerLegalAcceptanceStatus(supabase, user.id)
   if (legalStatus === 'unavailable') {

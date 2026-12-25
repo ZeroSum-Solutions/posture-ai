@@ -78,6 +78,18 @@ class MemoryTrainingOfflineStorage implements TrainingOfflineStorage {
     return true
   }
 
+  async rebasePending(scope: { userId: string; subjectId: string; sessionId: string }, from: number, to: number, acknowledgedRequestId?: string) {
+    if (acknowledgedRequestId) await this.remove(scope.userId, acknowledgedRequestId)
+    let count = 0
+    for (const { envelope, status } of this.entries) {
+      if (status !== 'pending' || envelope.userId !== scope.userId || envelope.subjectId !== scope.subjectId
+        || envelope.sessionId !== scope.sessionId || envelope.mutation.expectedRevision !== from) continue
+      envelope.mutation.expectedRevision = to
+      count += 1
+    }
+    return count
+  }
+
   async remove(userId: string, requestId: string) {
     const index = this.entries.findIndex(item => item.envelope.userId === userId && item.envelope.requestId === requestId)
     if (index < 0) return false
@@ -420,5 +432,126 @@ describe('training offline outbox', () => {
 
     expect(await outbox.list()).toEqual([])
     await expect(outbox.enqueue(setEnvelope())).rejects.toThrow(/active training account/i)
+  })
+
+  function queuedSet(index: number, overrides: { symptomState?: 'adverse_reported'; sessionId?: string } = {}) {
+    const base = setEnvelope()
+    if (base.mutation.kind !== 'set_actual') throw new Error('set fixture required')
+    return setEnvelope({
+      requestId: `73000000-0000-4000-8000-00000000000${index}`,
+      sessionId: overrides.sessionId ?? 'session-1',
+      mutation: {
+        ...base.mutation,
+        setId: `set-${index}`,
+        actual: { ...base.mutation.actual, symptomState: overrides.symptomState ?? 'none' },
+      },
+    })
+  }
+
+  // Mirrors the server contract: an exact revision match, then revision + 1.
+  function revisionCheckingServer(start = 2) {
+    const revisions = new Map<string, number>()
+    const saved: string[] = []
+    const replay: TrainingOfflineReplay = async ({ envelope }) => {
+      const current = revisions.get(envelope.sessionId) ?? start
+      if (envelope.mutation.expectedRevision !== current) return { kind: 'conflict' }
+      revisions.set(envelope.sessionId, current + 1)
+      saved.push(envelope.requestId)
+      return { kind: 'acknowledged' }
+    }
+    return { replay, saved, revisions }
+  }
+
+  async function activeOutbox() {
+    const outbox = createTrainingOfflineOutbox({ storage: new MemoryTrainingOfflineStorage(), ownerId: 'tab-1' })
+    await outbox.activateUser(USER_A)
+    return outbox
+  }
+
+  it('saves every change queued offline against the same revision', async () => {
+    const outbox = await activeOutbox()
+    await outbox.enqueue(queuedSet(1))
+    await outbox.enqueue(queuedSet(2))
+    await outbox.enqueue(queuedSet(3, { sessionId: 'session-2' }))
+    await outbox.enqueue(setEnvelope({
+      requestId: '73000000-0000-4000-8000-000000000004',
+      mutation: { kind: 'session_completion', expectedRevision: 2, finishMode: 'complete' },
+    }))
+    const server = revisionCheckingServer()
+
+    expect(await outbox.drain(server.replay)).toEqual({ kind: 'drained', acknowledgedCount: 4 })
+    expect(server.revisions.get('session-1')).toBe(5)
+    expect(server.revisions.get('session-2')).toBe(3)
+  })
+
+  it('never leaves a saved change queued at a new revision when the page closes after the acknowledgement', async () => {
+    const storage = new MemoryTrainingOfflineStorage()
+    const outbox = createTrainingOfflineOutbox({ storage, ownerId: 'tab-1' })
+    await outbox.activateUser(USER_A)
+    await outbox.enqueue(queuedSet(1))
+    await outbox.enqueue(queuedSet(2))
+    const server = revisionCheckingServer()
+    const rebase = storage.rebasePending.bind(storage)
+    storage.rebasePending = async (...input) => {
+      await rebase(...input)
+      throw new Error('page closed')
+    }
+
+    await expect(outbox.drain(server.replay)).rejects.toThrow('page closed')
+    expect((await storage.list(USER_A)).map(({ envelope }) => [envelope.requestId, envelope.mutation.expectedRevision]))
+      .toEqual([[queuedSet(2).requestId, 3]])
+
+    storage.rebasePending = rebase
+    expect(await outbox.drain(server.replay)).toEqual({ kind: 'drained', acknowledgedCount: 1 })
+    expect(server.revisions.get('session-1')).toBe(4)
+  })
+
+  it('still accepts an exact retry of the original input after its queued revision advanced', async () => {
+    const outbox = await activeOutbox()
+    await outbox.enqueue(queuedSet(1))
+    const second = await outbox.enqueue(queuedSet(2))
+    const server = revisionCheckingServer()
+    await outbox.drain(async (entry, signal) => entry.envelope.requestId === queuedSet(1).requestId
+      ? server.replay(entry, signal)
+      : { kind: 'retry_later' })
+
+    const retried = await outbox.enqueue(queuedSet(2))
+    expect(retried).toMatchObject({ sequence: second.sequence, fingerprint: second.fingerprint })
+    expect(retried.envelope.mutation.expectedRevision).toBe(3)
+  })
+
+  it('advances a change queued during a drain with the revision the page still shows', async () => {
+    const outbox = await activeOutbox()
+    await outbox.enqueue(queuedSet(1))
+    await outbox.enqueue(queuedSet(2))
+    const server = revisionCheckingServer()
+    let late = false
+
+    expect(await outbox.drain(async (entry, signal) => {
+      if (!late && entry.envelope.requestId === queuedSet(2).requestId) {
+        late = true
+        await outbox.enqueue(queuedSet(3))
+      }
+      return server.replay(entry, signal)
+    })).toEqual({ kind: 'drained', acknowledgedCount: 3 })
+  })
+
+  it('leaves later changes for review when the saved one stopped the session', async () => {
+    const outbox = await activeOutbox()
+    await outbox.enqueue(queuedSet(1, { symptomState: 'adverse_reported' }))
+    await outbox.enqueue(queuedSet(2))
+    const server = revisionCheckingServer()
+
+    expect(await outbox.drain(server.replay)).toMatchObject({ kind: 'conflict', acknowledgedCount: 1 })
+    expect((await outbox.list())[0]).toMatchObject({ status: 'conflict', envelope: { mutation: { expectedRevision: 2 } } })
+  })
+
+  it('does not advance queued changes past a change made elsewhere', async () => {
+    const outbox = await activeOutbox()
+    await outbox.enqueue(queuedSet(1))
+    await outbox.enqueue(queuedSet(2))
+
+    expect(await outbox.drain(revisionCheckingServer(9).replay)).toMatchObject({ kind: 'conflict', acknowledgedCount: 0 })
+    expect((await outbox.list()).map(entry => entry.envelope.mutation.expectedRevision)).toEqual([2, 2])
   })
 })

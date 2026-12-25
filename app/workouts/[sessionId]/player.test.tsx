@@ -256,3 +256,55 @@ describe('authenticated workout run queue', () => {
     expect(screen.queryByRole('button', { name: 'Retry saving' })).toBeNull()
   })
 })
+
+describe('reopened completed run', () => {
+  test('shows the summary and sends no run patches', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(
+      <AuthedPlayer
+        sessionId="session-1"
+        snapshot={snapshot}
+        backHref="/assessments/assessment-1"
+        resume={{ index: 1, items: [{ slug: 'wall-slide', completed: true, skipped: false }], revision: 7, completed: true }}
+      />,
+    )
+    await act(async () => {})
+
+    expect(screen.getByText('Session complete')).toBeTruthy()
+    expect(screen.queryByTestId('red-flag-no')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+  test('shows the recorded duration and cannot replace a saved rating', async () => {
+    vi.stubGlobal('fetch', vi.fn())
+    render(
+      <AuthedPlayer
+        sessionId="session-1"
+        snapshot={snapshot}
+        backHref="/assessments/assessment-1"
+        resume={{ index: 1, items: [{ slug: 'wall-slide', completed: true, skipped: false }], revision: 7, completed: true, elapsedMs: 42 * 60_000, rated: true }}
+      />,
+    )
+    await act(async () => {})
+
+    expect(screen.getByText(/1 of 1 done, 42 min/)).toBeTruthy()
+    expect(screen.getByText('Feedback for this session is already saved.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Submit feedback' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
+  })
+
+  test('still accepts feedback for a finished run that was never rated', async () => {
+    vi.stubGlobal('fetch', vi.fn())
+    render(
+      <AuthedPlayer
+        sessionId="session-1"
+        snapshot={snapshot}
+        backHref="/assessments/assessment-1"
+        resume={{ index: 1, items: [{ slug: 'wall-slide', completed: true, skipped: false }], revision: 7, completed: true, rated: false }}
+      />,
+    )
+    await act(async () => {})
+
+    expect(screen.getByRole('button', { name: 'Submit feedback' })).toBeTruthy()
+  })
+})

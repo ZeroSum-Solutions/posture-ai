@@ -57,32 +57,54 @@ export default async function WorkoutSessionPage({ params }: { params: Promise<{
   }
 
   const [{ data: client }, { data: run, error: runErr }] = await Promise.all([
-    supabase.from('clients').select('first_name').eq('id', session.client_id).maybeSingle(),
+    supabase.from('clients').select('first_name, archived_at').eq('id', session.client_id).maybeSingle(),
     supabase
       .from('session_runs')
-      .select('current_item_index, items, status, revision')
+      .select('current_item_index, items, status, revision, total_duration_ms, workout_ratings(id)')
       .eq('workout_session_id', sessionId)
       .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle(),
   ])
+  // An archived client's record is read-only: nothing new is recorded against it.
+  if (client?.archived_at) {
+    return (
+      <div className="app-screen app-screen-x" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-16)', paddingTop: 'calc(var(--sa-t) + 72px)' }}>
+        <p className="t-micro" style={{ margin: 0 }}>Saved workout</p>
+        <h1 className="t-display" style={{ margin: 0 }}>This client is archived.</h1>
+        <p className="t-body" style={{ margin: 0 }}>
+          Sessions for archived clients can&apos;t be played or updated. Past results stay in the client&apos;s record.
+        </p>
+        <Link className="a-quiet" href="/workouts" style={{ justifySelf: 'center' }}>
+          Back to workouts
+        </Link>
+      </div>
+    )
+  }
   // A failed run read silently drops resume state (player restarts from item 0);
   // surface it in logs rather than pretending there was no prior progress.
   if (runErr) console.error(`[workouts/${sessionId}] resume read failed:`, runErr.message)
 
-  const resume =
-    run && run.status !== 'completed'
-      ? {
-          index: (run.current_item_index as number) ?? 0,
-          items: (run.items as RunItem[]) ?? [],
-          revision: (run.revision as number) ?? 0,
-        }
-      : null
+  // A completed run reopens on its summary. Restarting it at item 0 would let
+  // blank results replace the finished record.
+  const snapshot = session.program_snapshot as SessionSnapshot
+  const completed = run?.status === 'completed'
+  const resume = run
+    ? {
+        index: completed ? snapshot.items.length : (run.current_item_index as number) ?? 0,
+        items: (run.items as RunItem[]) ?? [],
+        revision: (run.revision as number) ?? 0,
+        completed,
+        elapsedMs: (run.total_duration_ms as number | null) ?? 0,
+        // At most one rating per run. The API returns it as a list.
+        rated: (run.workout_ratings ?? []).length > 0,
+      }
+    : null
 
   return (
     <AuthedPlayer
       sessionId={sessionId}
-      snapshot={session.program_snapshot as SessionSnapshot}
+      snapshot={snapshot}
       clientFirstName={client?.first_name ?? null}
       resume={resume}
       backHref={`/assessments/${session.assessment_id}`}

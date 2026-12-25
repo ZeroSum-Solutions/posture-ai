@@ -26,10 +26,11 @@ export async function register() {
         'exercise_recommendations', 'muscles', 'muscle_imbalance_links',
         'exercise_muscles', 'api_rate_limits',
       ]
-      // head-only is the lightest table-existence probe — no rows or count scan,
-      // works for any table regardless of its columns (42P01 if the table is missing).
+      // limit(0) reads no rows and works for any table regardless of its columns.
+      // It must stay a GET: a HEAD 404 has no body, which postgrest-js reports as
+      // success, so a missing table would pass.
       const checks = await Promise.all(
-        tableNames.map((t) => supabase.from(t).select('*', { head: true }))
+        tableNames.map((t) => supabase.from(t).select('*').limit(0))
       )
 
       let allOk = true

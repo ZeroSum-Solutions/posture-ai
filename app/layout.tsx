@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import AppShell from '@/components/AppShell'
+import { isAssistantEnabledFor } from '@/components/assistant/assistantAccess'
 import { siteOrigin } from '@/lib/site-origin'
 import { currentPractitionerClinicalContentAccess } from '@/lib/clinical-content/current-practitioner'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
@@ -51,7 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body>
-        <AppShell clinicalContentEnabled={clinicalContentEnabled} navigationAudience={navigationAudience} renderedUserId={actor.ok ? actor.userId : null}>{children}</AppShell>
+        <AppShell assistantEnabled={isAssistantEnabledFor(actor)} clinicalContentEnabled={clinicalContentEnabled} navigationAudience={navigationAudience} renderedUserId={actor.ok ? actor.userId : null}>{children}</AppShell>
       </body>
     </html>
   )

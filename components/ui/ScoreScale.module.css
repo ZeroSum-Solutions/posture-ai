@@ -1,6 +1,6 @@
 .root { display: flex; flex-direction: column; gap: var(--s-8); margin: 0; }
 .head { color: var(--ink-3); }
-.valueRow { display: flex; align-items: baseline; gap: var(--s-8); }
+.valueRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-8); }
 .value { font: var(--t-hero); letter-spacing: -0.055em; color: var(--ink-1); }
 .compact .value { font: var(--t-readout-lg); letter-spacing: -0.04em; }
 .of { font: var(--t-callout); color: var(--ink-3); font-variant-numeric: tabular-nums; }

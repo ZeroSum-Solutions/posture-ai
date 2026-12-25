@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer
 import Icon from '@/components/array/Icon'
 import { fade, reduced, spring } from '@/lib/motion'
 import { Button } from './Button'
+import { useOverlayHistory } from './overlayHistory'
 import { readOverlayOrigin, trackOverlayOrigins } from './overlayOrigin'
 import styles from './Dialog.module.css'
 
@@ -60,7 +61,6 @@ export function Dialog({ open, onOpenChange, title, description, error, confirm,
   const cancelRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
-  const poppedByHistoryRef = useRef(false)
   const titleId = useId()
   const descId = useId()
   const reduceMotion = useReducedMotion() ?? false
@@ -90,11 +90,10 @@ export function Dialog({ open, onOpenChange, title, description, error, confirm,
     }
   }, [container])
 
+  const dismissEntry = useOverlayHistory(open, Boolean(container), 'uiDialog', () => onOpenChange(false))
+
   function requestClose() {
-    if (!poppedByHistoryRef.current && window.history.state?.uiDialog) {
-      window.history.back()
-    }
-    poppedByHistoryRef.current = false
+    dismissEntry()
     onOpenChange(false)
   }
 
@@ -103,17 +102,10 @@ export function Dialog({ open, onOpenChange, title, description, error, confirm,
     triggerRef.current = document.activeElement as HTMLElement | null
     cancelRef.current?.focus()
 
-    const siblings = Array.from(document.body.children).filter((el) => el !== container)
+    const siblings = Array.from(document.body.children).filter((el) => el !== container && !el.hasAttribute('data-overlay-live'))
     siblings.forEach((el) => el.setAttribute('inert', ''))
     const previousOverflow = document.documentElement.style.overflow
     document.documentElement.style.overflow = 'hidden'
-
-    window.history.pushState({ uiDialog: true }, '')
-    const onPopState = () => {
-      poppedByHistoryRef.current = true
-      onOpenChange(false)
-    }
-    window.addEventListener('popstate', onPopState)
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -139,7 +131,6 @@ export function Dialog({ open, onOpenChange, title, description, error, confirm,
     return () => {
       siblings.forEach((el) => el.removeAttribute('inert'))
       document.documentElement.style.overflow = previousOverflow
-      window.removeEventListener('popstate', onPopState)
       document.removeEventListener('keydown', onKeyDown)
       triggerRef.current?.focus?.()
     }

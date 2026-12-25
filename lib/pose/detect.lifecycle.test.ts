@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, test, expect, vi, beforeEach } from 'vitest'
+import { POSE_FAILED_MESSAGE } from './pose-readiness'
 
 // Count constructions + closes so we can prove the single-runtime invariant:
 // warm→close→warm re-creates exactly one landmarker, and repeated warms within
@@ -100,11 +101,12 @@ describe('landmarker lifecycle', () => {
     await expect(detector.warmUpLandmarker()).resolves.toMatchObject({
       ok: false,
       code: 'gpu_and_cpu_failed',
+      message: expect.stringContaining('GPU init failed'),
     })
     expect(detector.imageReadiness()).toMatchObject({
       phase: 'failed',
       backend: 'image',
-      message: expect.stringContaining('GPU init failed'),
+      message: POSE_FAILED_MESSAGE,
     })
 
     gpuFailure = null

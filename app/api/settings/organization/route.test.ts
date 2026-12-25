@@ -155,4 +155,31 @@ describe('/api/settings/organization admission', () => {
       baa_signed_at: '2026-07-19T00:00:00.000Z',
     }))
   })
+
+  test('GET fails instead of reporting no organization when the read errors', async () => {
+    mocks.organization = null
+    mocks.organizationError = { message: 'connection reset' }
+
+    const response = await GET()
+
+    expect(response.status).toBe(500)
+    expect(await response.json()).not.toHaveProperty('organization')
+  })
+
+  test('GET fails when the linked organization returns no row', async () => {
+    mocks.organization = null
+
+    const response = await GET()
+
+    expect(response.status).toBe(500)
+  })
+
+  test('GET still returns null for a practitioner with no organization', async () => {
+    mocks.admission = { practitioner: { ...practitioner, organization_id: null }, response: null }
+
+    const response = await GET()
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ organization: null })
+  })
 })

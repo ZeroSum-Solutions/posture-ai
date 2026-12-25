@@ -22,6 +22,7 @@ vi.mock('@/lib/clinical-content/surfaces', () => ({
 vi.mock('./loadAssessmentResults', () => ({
   loadAssessmentResults: state.loadAssessmentResults,
 }))
+vi.mock('./assessmentIsMissing', () => ({ assessmentIsMissing: async () => false }))
 vi.mock('./AssessmentOnlyResults', () => ({ default: () => null }))
 vi.mock('./ClinicalAssessmentResults', () => ({ default: () => null }))
 
@@ -31,7 +32,10 @@ describe('assessment results server data handoff', () => {
   test('passes the authenticated server payload into the clinical results component', async () => {
     const params = Promise.resolve({ id: 'assessment-1' })
 
-    const element = await AssessmentResultsPage({ params })
+    const page = await AssessmentResultsPage({ params })
+    // The data load sits behind a Suspense boundary; render that async child.
+    const body = page.props.children
+    const element = await body.type(body.props)
 
     expect(state.loadAssessmentResults).toHaveBeenCalledWith('assessment-1', state.access)
     expect(element.props.initialAssessmentId).toBe('assessment-1')

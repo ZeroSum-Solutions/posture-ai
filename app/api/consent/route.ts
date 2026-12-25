@@ -100,6 +100,19 @@ export async function POST(req: NextRequest) {
     )
   }
 
+  // Archive hides a present client, so no new records. The read-only GET above and
+  // withdrawal stay open for archived clients.
+  const { data: client, error: clientError } = await supabase
+    .from('clients')
+    .select('id')
+    .eq('id', client_id)
+    .eq('practitioner_id', user.id)
+    .is('deleted_at', null)
+    .is('archived_at', null)
+    .maybeSingle()
+  if (clientError) return NextResponse.json({ error: 'Failed to record consent' }, { status: 500 })
+  if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 })
+
   const signedAt = new Date().toISOString()
   const consentHash = hashConsent({
     document,

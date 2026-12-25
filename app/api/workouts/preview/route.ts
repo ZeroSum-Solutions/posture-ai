@@ -84,13 +84,28 @@ export async function POST(req: NextRequest) {
   if (!allowed) return NextResponse.json({ error: 'Too many requests — try again shortly' }, { status: 429 })
 
   const { assessment_id: assessmentId, preferences, mode } = parsed.data
-  const { data: assessment } = await service
+  const { data: assessment, error: assessmentError } = await service
     .from('assessments')
     .select('id, client_id, practitioner_id, assessed_at, status, assessment_type, scoring_engine_version, level_verified, capture_stability, overall_grade, capability, priority_keys, exercise_swaps, practitioner_approved')
     .eq('id', assessmentId)
     .eq('practitioner_id', user.id)
     .maybeSingle()
+  if (assessmentError) {
+    return NextResponse.json({ error: 'Failed to load assessment.' }, { status: 500 })
+  }
   if (!assessment) return NextResponse.json({ error: 'Assessment not found' }, { status: 404 })
+  const { data: client, error: clientError } = await service
+    .from('clients')
+    .select('id')
+    .eq('id', assessment.client_id)
+    .eq('practitioner_id', user.id)
+    .is('deleted_at', null)
+    .is('archived_at', null)
+    .maybeSingle()
+  if (clientError) {
+    return NextResponse.json({ error: 'Failed to load client.' }, { status: 500 })
+  }
+  if (!client) return NextResponse.json({ error: 'Assessment not found' }, { status: 404 })
   if (assessment.status !== 'complete') {
     return NextResponse.json({ error: 'Assessment analysis is not complete.' }, { status: 409 })
   }

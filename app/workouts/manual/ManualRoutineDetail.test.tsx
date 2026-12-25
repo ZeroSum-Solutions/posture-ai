@@ -58,4 +58,16 @@ describe('ManualRoutineDetail', () => {
     finish?.()
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/workouts/manual'))
   })
+
+  it('offers archive only outside edit mode so unsaved edits cannot be dropped', async () => {
+    mocks.load.mockResolvedValue(routine)
+    render(<ManualRoutineDetail routineId={routine.routineId} availableExercises={[]} />)
+    await screen.findByText('Original routine')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit routine' }))
+    expect(screen.queryByRole('button', { name: 'Archive routine' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel editing' }))
+    expect(screen.getByRole('button', { name: 'Archive routine' })).toBeTruthy()
+  })
 })

@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useRef, type CSSProperties } from 'react'
+import { createClient } from '@supabase/supabase-js'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -18,6 +19,7 @@ import { Select } from '@/components/ui/Select'
 import { Sheet } from '@/components/ui/Sheet'
 import { Switch } from '@/components/ui/Switch'
 import { TextField } from '@/components/ui/TextField'
+import { useToast } from '@/components/ui/Toast'
 import TopBar from '@/components/ui/TopBar'
 import styles from './SettingsPage.module.css'
 
@@ -49,7 +51,7 @@ export default function SettingsPage() {
   const [practitioner, setPractitioner] = useState<Practitioner | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const toast = useToast()
   const [displayName, setDisplayName] = useState('')
   const [practiceName, setPracticeName] = useState('')
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
@@ -63,6 +65,8 @@ export default function SettingsPage() {
   const [baaStatus, setBaaStatus] = useState<'not_required' | 'pending' | 'signed'>('not_required')
   const [baaSignedAt, setBaaSignedAt] = useState('')
   const [orgSaving, setOrgSaving] = useState(false)
+  // Saving before a successful load would overwrite stored values with defaults.
+  const [orgLoaded, setOrgLoaded] = useState(false)
   const [openSheet, setOpenSheet] = useState<SheetKey>(null)
   const [hapticsEnabled, setHapticsEnabled] = useState(readHapticsEnabled)
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false)
@@ -104,14 +108,15 @@ export default function SettingsPage() {
       })
       .then(j => {
         const org = j?.organization
+        setOrgLoaded(true)
         if (!org) return
         setOrgName(org.name || '')
         setIsCoveredEntity(!!org.is_covered_entity)
         setBaaStatus(org.baa_status || 'not_required')
         setBaaSignedAt(org.baa_signed_at ? String(org.baa_signed_at).slice(0, 10) : '')
       })
-      .catch(() => setToast({ type: 'error', message: 'Could not load organization settings. Refresh to try again.' }))
-  }, [])
+      .catch(() => toast.error('Could not load organization settings. Refresh to try again.', { sticky: true }))
+  }, [toast])
 
   const signOutFormRef = useRef<HTMLFormElement>(null)
 
@@ -190,12 +195,12 @@ export default function SettingsPage() {
   }
 
   function showToast(type: 'success' | 'error', message: string) {
-    setToast({ type, message })
-    setTimeout(() => setToast(null), 4000)
+    toast[type](message)
   }
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault()
+    if (!practitioner) return
     setSaving(true)
     try {
       const res = await fetch('/api/settings', {
@@ -219,6 +224,7 @@ export default function SettingsPage() {
 
   async function handleSaveOrg(e: React.FormEvent) {
     e.preventDefault()
+    if (!orgLoaded) return
     setOrgSaving(true)
     try {
       const payload = {
@@ -294,7 +300,14 @@ export default function SettingsPage() {
       }
       // Re-verify the current password before changing it — updateUser alone
       // would let any active session set a new password without proving identity.
-      const { error: verifyError } = await supabase.auth.signInWithPassword({
+      // On a throwaway client: signing in on the cookie-backed one would replace
+      // an MFA user's AAL2 session with AAL1, and updateUser would be refused.
+      const verifier = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        { auth: { persistSession: false, autoRefreshToken: false } },
+      )
+      const { error: verifyError } = await verifier.auth.signInWithPassword({
         email: user.email,
         password: currentPassword,
       })
@@ -302,9 +315,11 @@ export default function SettingsPage() {
         showToast('error', 'Current password is incorrect.')
         return
       }
+      // 'local' ends only the check's session; the default would end every one.
+      await verifier.auth.signOut({ scope: 'local' })
       const { error } = await supabase.auth.updateUser({ password: newPassword })
       if (error) {
-        showToast('error', error.message)
+        showToast('error', 'Could not update your password. Try a different password, or sign out, sign in again and retry.')
       } else {
         showToast('success', 'Password updated successfully')
         setCurrentPassword('')
@@ -364,12 +379,6 @@ export default function SettingsPage() {
       {/* The subtitle (the signed-in account) also keeps the large title's
           scroll sentinel clear of the bar, so it does not start collapsed. */}
       <TopBar title="Profile" subtitle={accountEmail || ' '} />
-
-      {toast && (
-        <div className={styles.toastWrap}>
-          <Banner variant={toast.type === 'success' ? 'success' : 'error'}>{toast.message}</Banner>
-        </div>
-      )}
 
       <div className={`app-screen-x ${styles.page}`}>
         {/* Hero: the practice identity as ONE tappable object (identity +
@@ -470,7 +479,15 @@ export default function SettingsPage() {
         title="Practice info"
         detents={['medium', 'large']}
         footer={
-          <Button type="submit" form="practice-info-form" variant="primary" size="lg" block loading={saving}>
+          <Button
+            type="submit"
+            form="practice-info-form"
+            variant="primary"
+            size="lg"
+            block
+            loading={saving}
+            disabledReason={practitioner ? undefined : 'Practice info has not loaded yet.'}
+          >
             Save changes
           </Button>
         }
@@ -577,7 +594,12 @@ export default function SettingsPage() {
               </Banner>
             )}
 
-            <Button type="submit" variant="primary" loading={orgSaving}>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={orgSaving}
+              disabledReason={orgLoaded ? undefined : 'Organization settings have not loaded yet.'}
+            >
               Save organization
             </Button>
             <p className="t-footnote" style={{ color: 'var(--text-3)' }}>
