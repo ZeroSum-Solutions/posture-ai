@@ -46,8 +46,8 @@ historical or generated descriptions; the code wins where they differ.
    `assessPosture` from the engine.
 3. `lib/findings/buildFindingRow` turns results into `assessment_findings` rows.
    Capture photos upload afterwards through the `capture-images` route.
-4. `app/assessments/[id]` shows findings; report export and workout preview
-   require practitioner approval. `POST /api/workouts` builds a session from stored
+4. `app/assessments/[id]` shows findings; report export, workout preview and
+   workout creation require practitioner approval. `POST /api/workouts` builds from stored
    findings (`lib/workout/buildSessionFromAssessment`).
 
 ## Invariants
